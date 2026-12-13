@@ -1,0 +1,15 @@
+# 依赖
+node_modules/
+
+# VitePress 构建产物、缓存与运行时临时文件
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+docs/.vitepress/*.timestamp-*.mjs
+
+# IDE
+.idea/
+.vscode/
+
+# 运行时与系统文件
+.playwright-cli/
+.DS_Store
