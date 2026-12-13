@@ -1,0 +1,59 @@
+:root {
+  --vp-c-brand-1: #4f46e5;
+  --vp-c-brand-2: #6366f1;
+
+  --vp-layout-max-width: 1920px;
+  --vp-sidebar-width: 264px;
+}
+
+.VPDoc .container,
+.VPDoc .content,
+.VPDoc .content-container,
+.VPDoc.has-aside .content-container {
+  max-width: none !important;
+}
+
+.VPDoc .content-container {
+  width: 100%;
+}
+
+.vp-doc .vp-code-group .tabs {
+  font-family: var(--vp-font-family-mono);
+}
+
+.vp-doc table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.vp-doc table code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.vp-code-group .blocks {
+  display: grid;
+}
+
+.vp-code-group .blocks > * {
+  grid-area: 1 / 1;
+  display: block !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.vp-code-group .blocks > *.active {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.vp-code-group .blocks pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lang-sync-mount {
+  display: none;
+}
