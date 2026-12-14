@@ -13,3 +13,4 @@ docs/.vitepress/*.timestamp-*.mjs
 # 运行时与系统文件
 .playwright-cli/
 .DS_Store
+.workbuddy/
