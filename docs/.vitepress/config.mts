@@ -93,6 +93,10 @@ export default defineConfig({
       next: '下一篇',
     },
 
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/krissss/laravel-compare' },
+    ],
+
     returnToTopLabel: '回到顶部',
     sidebarMenuLabel: '目录',
     darkModeSwitchLabel: '主题',
