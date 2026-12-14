@@ -13,6 +13,7 @@ export default defineConfig({
         items: [
           { text: '总览（Overview）', link: '/' },
           { text: '配置（Configuration）', link: '/configuration' },
+          { text: '多语言（Translation）', link: '/translation' },
         ],
       },
       {
