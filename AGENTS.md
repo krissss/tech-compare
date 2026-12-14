@@ -3,29 +3,11 @@
 本文档站在仓库根目录，对在本仓库工作的 AI agent 生效。
 面向读者的项目介绍见 [README.md](./README.md)，这里只讲仓库约定。
 
-## 仓库结构
+## 路径约定
 
-```text
-docs/
-├── index.md              首页，即总览（Overview）
-├── configuration.md      其余篇目平铺
-├── ...
-└── .vitepress/
-    ├── config.mts        站点配置：sidebar、搜索、中文 UI
-    └── theme/
-        ├── index.ts      扩展默认主题，挂载 MyLayout
-        ├── MyLayout.vue  通过 doc-before slot 注入 LangSync
-        ├── LangSync.vue  生命周期中挂载联动逻辑
-        ├── langSync.ts   跨代码块语言同步
-        └── style.css     宽屏、表格折行、Tab 无跳动等样式
-```
-
-篇目平铺在 `docs/` 下，sidebar 用 `/xxx` 绝对路径。
-不要改成子目录嵌套，那会破坏全站链接。
-
-当前 34 篇，首页即总览。
-历史上有过单独的 `overview.md`，已删除，总览内容并入 `index.md`。
-不要在别处重建 `overview.md` 或让链接指回它。
+sidebar 用 `/{分组}/{篇目}` 绝对路径，跨篇链接用相对于当前文件的 `./` 路径。
+新增篇目先确认分组归属，再改 sidebar，最后全局校验链接。
+不要重建 `overview.md`，总览就在首页。
 
 ## 技术约定（改动前先读）
 
@@ -43,6 +25,19 @@ localStorage 的 key 是 `laravel-compare-lang`。
 **首页是普通文档页**，不用 `layout: home`。
 顶部已移除 nav 与 search，只保留主题切换。
 不要在 config 里加回 `nav` 或 `search`。
+
+**Mermaid 图**由 `vitepress-plugin-mermaid` 支持。
+config.mts 用 `withMermaid(defineConfig({...}))` 包装，配置里留了空的 `mermaid: {}`。
+插件自动注册 `Mermaid.vue`，明暗主题随 body 的 `dark` class 切换，无需在 theme 里注册组件或引 CSS。
+依赖是 `vitepress-plugin-mermaid` + `mermaid@^11`（插件 peer 只到 mermaid 11，别升到 12）。
+` ```mermaid ` 围栏会被渲染成组件，不要改成别的写法。
+
+**dev 白屏坑**：插件自带的 `optimizeDeps.include` 漏了 mermaid 本身。
+不补的话 dev 加载 mermaid 原始 ESM，其内联的 fastdom 子路径报
+`does not provide an export named 'default'`，`#app` 挂不上，整页白屏。
+生产构建（Rollup）不受影响，所以只在 `npm run docs:dev` 暴露。
+修法：config 里加 `vite.optimizeDeps.include: ['mermaid']`。
+改完需让 Vite 重启并重建预构建（改 config 会触发；必要时删 `.vitepress/cache/deps` 再触发一次 config 改动）。
 
 ## 写作规范
 
@@ -76,7 +71,7 @@ localStorage 的 key 是 `laravel-compare-lang`。
    ````
    PHP 代码必须写全，即使读者熟悉 PHP。三段顺序固定，不可缺段。
 5. 每个事实性结论后附官方文档链接，指向具体章节 anchor 优先。
-6. 末节 `## N. 迁移要点速查 {#xxx-migration}`，表格列为「要点 / 详见」，详见指向前文语义锚点。
+6. 不要写「迁移要点速查」这类总结节。本站的目标是概念对照，不是迁移指南。
 
 内容必须来自三家官方文档，不要凭记忆编造 API。
 抓官方文档用 WebFetch：
@@ -91,8 +86,8 @@ localStorage 的 key 是 `laravel-compare-lang`。
 
 ## VitePress 硬约束（踩过坑）
 
-- 表格单元格的行内代码里不要写 `{{ ... }}`。
-  VitePress 会把它当 Vue 插值表达式解析，导致构建失败。
+- 表格单元格或正文行内代码里不要写 `{{ ... }}`，只有 fenced code block 内安全。
+  VitePress 会把围栏外的双花括号当 Vue 插值表达式解析，导致构建失败。
   模板示例（Blade / Go template / Tera）放进 fenced code block 才安全。
 - markdown 内的跨篇链接是硬校验，指向不存在的文件会直接让构建失败。
   sidebar 里的死链反而不检查。

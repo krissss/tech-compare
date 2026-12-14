@@ -262,7 +262,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_KEY=base64:...
 APP_URL=https://example.com
-DATABASE_URL=postgres://app:secret@db.internal/example
+DATABASE_URL=postgres://user:pass@db.example.com/example
 ```
 
 几条要点：
@@ -381,6 +381,10 @@ example-app migrate --force
 | --- | --- |
 | CLI 与命令入口 | [§3.1](#app-commands) |
 | 环境变量与生产必备项 | [§4.3](#prod-env) |
-| 配置读取 | [配置](./configuration.md) |
 | 健康检查、监听地址、优雅关闭 | [§4.4](#run-server) |
 | 模块命名与交付物 | [§1](#relation) |
+| 项目目录结构 | [目录结构](./getting-started/structure.md) |
+| 配置读取 | [配置](./getting-started/configuration.md) |
+| 请求从入口到响应的流程 | [生命周期](./getting-started/lifecycle.md) |
+| 数据源支持与连接配置 | [数据库入门](./database/getting-started.md) |
+| 会话与 Cookie | [Session](./basics/session.md) · [Cookies](./basics/cookies.md) |
