@@ -5,22 +5,28 @@
 
 ## 路径约定
 
-sidebar 用 `/{分组}/{篇目}` 绝对路径，跨篇链接用相对于当前文件的 `./` 路径。
-新增篇目先确认分组归属，再改 sidebar，最后全局校验链接。
-不要重建 `overview.md`，总览就在首页。
+sidebar 用 `/{集合}/{分组}/{篇目}` 绝对路径，集合内跨篇链接用相对于当前文件的 `./` 路径。
+跨集合链接用 `/{集合}/{篇目}`，写前确认目标篇目存在。
+新增篇目先确认集合与分组归属，再改 `config.mts` 的 `sets`，最后全局校验链接。
+站点首页只做集合索引；集合总览在 `{集合}/index.md`，不要重建 `overview.md`。
 
 ## 技术约定（改动前先读）
 
 **Tab 全局联动**由 `.vitepress/theme/langSync.ts` 实现。
 它在 DOM 层监听点击，读 `label[data-title]`，写入 localStorage，再同步所有 `.vp-code-group`。
 VitePress 没有暴露稳定的 code-group Vue 组件，所以不要试图换成组件层实现。
-localStorage 的 key 是 `laravel-compare-lang`。
+localStorage 的 key 定义在 langSync.ts，改动前确认不会让用户已有的选择失效。
 
 **Tab 无跳动**由 `style.css` 实现。
-各语言块用 CSS Grid 叠在同一格（`grid-area: 1 / 1`）。
-非当前语言用 `visibility: hidden` 而非 `display: none`。
-这样组高固定为最高语言块，切 Tab 时页面不跳。
+参与各方的代码块用 CSS Grid 叠在同一格（`grid-area: 1 / 1`）。
+非当前方用 `visibility: hidden` 而非 `display: none`。
+这样组高固定为最高块，切 Tab 时页面不跳。
 改动联动或样式前先确认这两处仍成立。
+
+**侧栏按集合显示**由 `config.mts` 的对象式 `sidebar` 实现。
+key 是 `/{集合}/` 路径前缀，只匹配当前集合；首页无侧栏。
+每个分组设 `collapsed: true`，默认只露分组标题。
+切换集合走首页索引或集合侧栏首项「返回索引」，不要加回 nav / search。
 
 **首页是普通文档页**，不用 `layout: home`。
 顶部已移除 nav 与 search，只保留主题切换。
@@ -53,42 +59,32 @@ config.mts 用 `withMermaid(defineConfig({...}))` 包装，配置里留了空的
 每篇严格按这个骨架写：
 
 1. 一级标题 `# 中文（English）`。标题与 sidebar 菜单文字保持一致。
-2. `## 0. 一句话结论`。简短结论 + 三家对比表（列固定为 维度 / PHP / Go / Rust）+ 心智锚点 + 来源链接行。
+2. `## 0. 一句话结论`。简短结论 + 各方对比表（列固定为 维度 + 本篇参与方）+ 心智锚点 + 来源链接行。
 3. 正文各节 `## N. 标题 {#语义id}`。N 从 1 起。需要时用 `### N.M 子标题 {#语义id}`。
-4. 三家代码对照用 `::: code-group`，内部依次是：
+4. 各方代码对照用 `::: code-group`，内部依次是：
    ````md
-   ```php [PHP]
+   ```a [参与方 A]
    // ...
    ```
 
-   ```go [Go]
-   // ...
-   ```
-
-   ```rust [Rust]
+   ```b [参与方 B]
    // ...
    ```
    ````
-   PHP 代码必须写全，即使读者熟悉 PHP。三段顺序固定，不可缺段。
+   各方代码都必须写全，即使读者熟悉其中一方。段数与顺序按本篇参与方固定，不可缺段。
 5. 每个事实性结论后附官方文档链接，指向具体章节 anchor 优先。
 6. 不要写「迁移要点速查」这类总结节。本站的目标是概念对照，不是迁移指南。
 
-内容必须来自三家官方文档，不要凭记忆编造 API。
-抓官方文档用 WebFetch：
-
-- PHP：`https://laravel.com/php/docs/{slug}`
-- Go：`https://laravel.com/go/docs/{slug}`
-- Rust：`https://laravel.com/rust/docs/{slug}`
-
-某家确实没有对应组件时，写明「该实现暂无对应能力」，不要虚构代码。
-常见的空档：PHP 无独立 Inertia / Workflows 页，Go / Rust 无 providers 页与 helpers 页。
+内容必须来自各方官方文档，不要凭记忆编造 API。
+抓官方文档用 WebFetch，按篇目在对应官方文档站定位到具体章节。
+某方确实没有对应能力时，写明「该实现暂无对应能力」，不要虚构代码。
 404 时先试相邻 slug 或查文档导航和 sitemap，再下结论。
 
 ## VitePress 硬约束（踩过坑）
 
 - 表格单元格或正文行内代码里不要写 `{{ ... }}`，只有 fenced code block 内安全。
   VitePress 会把围栏外的双花括号当 Vue 插值表达式解析，导致构建失败。
-  模板示例（Blade / Go template / Tera）放进 fenced code block 才安全。
+  模板示例放进 fenced code block 才安全。
 - markdown 内的跨篇链接是硬校验，指向不存在的文件会直接让构建失败。
   sidebar 里的死链反而不检查。
   写跨篇指针前先确认目标文件存在；目标还没写就先用纯文字，目标篇完成后再补链接。
@@ -106,9 +102,10 @@ config.mts 用 `withMermaid(defineConfig({...}))` 包装，配置里留了空的
 - 并行写手不要跑构建命令，会互相冲突。
   写完后由协调方统一跑 `npm run docs:build`。
 - 构建后做这几项校验：
-  逐篇比对 `::: code-group` 与 php / go / rust 代码块计数是否相等；
+  逐篇核对 `::: code-group` 内代码块数量与本篇参与方数量一致，各方齐备、顺序固定；
   grep 表格内 `{{` 是否为零；
   跨篇 md 链接目标是否存在；
-  语义锚点引用与定义是否自洽。
+  语义锚点引用与定义是否自洽；
+  `sets` 中每个 `name` 都有同名集合目录，分组仍为 `collapsed: true`。
 - 提交前确认 `.gitignore` 生效，忽略项见该文件。
   本仓库对外公开，不要写入内部域名、内部仓库地址、真实项目名或人名。
