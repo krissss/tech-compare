@@ -7,7 +7,7 @@
 
 sidebar 用 `/{集合}/{分组}/{篇目}` 绝对路径，集合内跨篇链接用相对于当前文件的 `./` 路径。
 跨集合链接用 `/{集合}/{篇目}`，写前确认目标篇目存在。
-新增篇目先确认集合与分组归属，再改 `config.mts` 的 `sets`，最后全局校验链接。
+新增集合只改 `.vitepress/sets.ts`（config 与切换组件共用）；新增篇目先确认集合与分组归属，再改 `sets.ts`，最后全局校验链接。
 站点首页只做集合索引；集合总览在 `{集合}/index.md`，不要重建 `overview.md`。
 
 ## 技术约定（改动前先读）
@@ -23,10 +23,12 @@ localStorage 的 key 定义在 langSync.ts，改动前确认不会让用户已�
 这样组高固定为最高块，切 Tab 时页面不跳。
 改动联动或样式前先确认这两处仍成立。
 
-**侧栏按集合显示**由 `config.mts` 的对象式 `sidebar` 实现。
-key 是 `/{集合}/` 路径前缀，只匹配当前集合；首页无侧栏。
-每个分组设 `collapsed: true`，默认只露分组标题。
-切换集合走首页索引或集合侧栏首项「返回索引」，不要加回 nav / search。
+**侧栏按集合显示**由 `config.mts` + `sets.ts` 生成的对象式 `sidebar` 实现。
+key 是 `/{集合}/` 路径前缀；首页无侧栏，分篇页只显示文章分组，不显示集合名或返回项。
+分组设 `collapsed: false`，默认展开但仍可手动折叠。
+集合切换由 `nav-bar-title-after` 插槽的 `CollectionTitle.vue` 承担：左上角标题显示当前集合名，标题文字沿用顶部链接回首页，标题旁箭头按钮展开集合列表，选中跳目标集合首页。
+`themeConfig.siteTitle: false` 关掉默认站点标题，文案取自 `sets.ts` 的 `siteTitle` 与集合 `text`。
+不要恢复 nav / search，也不要把集合名塞进侧栏或正文。
 
 **首页是普通文档页**，不用 `layout: home`。
 顶部已移除 nav 与 search，只保留主题切换。
@@ -106,6 +108,6 @@ config.mts 用 `withMermaid(defineConfig({...}))` 包装，配置里留了空的
   grep 表格内 `{{` 是否为零；
   跨篇 md 链接目标是否存在；
   语义锚点引用与定义是否自洽；
-  `sets` 中每个 `name` 都有同名集合目录，分组仍为 `collapsed: true`。
+  `sets.ts` 中每个 `name` 都有同名集合目录，分组为 `collapsed: false`。
 - 提交前确认 `.gitignore` 生效，忽略项见该文件。
   本仓库对外公开，不要写入内部域名、内部仓库地址、真实项目名或人名。
