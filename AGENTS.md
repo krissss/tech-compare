@@ -15,7 +15,8 @@ sidebar 用 `/{集合}/{分组}/{篇目}` 绝对路径，集合内跨篇链接�
 **Tab 全局联动**由 `.vitepress/theme/langSync.ts` 实现。
 它在 DOM 层监听点击，读 `label[data-title]`，写入 localStorage，再同步所有 `.vp-code-group`。
 VitePress 没有暴露稳定的 code-group Vue 组件，所以不要试图换成组件层实现。
-localStorage 的 key 定义在 langSync.ts，改动前确认不会让用户已有的选择失效。
+允许值来自 `sets.ts` 当前集合的 `participants`：Laravel 三方为 PHP / Go / Rust，Laravel 与 webman 为 Laravel / webman。
+各集合的 Tab 选择独立存储；Laravel 三方沿用旧 key `laravel-compare-lang`，新集合用 `tech-compare-tab:{集合名}`。
 
 **Tab 无跳动**由 `style.css` 实现。
 参与各方的代码块用 CSS Grid 叠在同一格（`grid-area: 1 / 1`）。
@@ -26,6 +27,7 @@ localStorage 的 key 定义在 langSync.ts，改动前确认不会让用户已�
 **侧栏按集合显示**由 `config.mts` + `sets.ts` 生成的对象式 `sidebar` 实现。
 key 是 `/{集合}/` 路径前缀；首页无侧栏，分篇页只显示文章分组，不显示集合名或返回项。
 分组设 `collapsed: false`，默认展开但仍可手动折叠。
+侧栏菜单文字写成 `中文<span class="sidebar-en">English</span>`：VitePress 用 `v-html` 渲染 menu text，英文副标题由 `style.css` 的 `.sidebar-en` 控制为另起一行、小字淡色，避免窄栏换行。
 集合切换由 `nav-bar-title-after` 插槽的 `CollectionTitle.vue` 承担：左上角标题显示当前集合名，标题文字沿用顶部链接回首页，标题旁箭头按钮展开集合列表，选中跳目标集合首页。
 `themeConfig.siteTitle: false` 关掉默认站点标题，文案取自 `sets.ts` 的 `siteTitle` 与集合 `text`。
 不要恢复 nav / search，也不要把集合名塞进侧栏或正文。
@@ -60,7 +62,7 @@ config.mts 用 `withMermaid(defineConfig({...}))` 包装，配置里留了空的
 
 每篇严格按这个骨架写：
 
-1. 一级标题 `# 中文（English）`。标题与 sidebar 菜单文字保持一致。
+1. 一级标题 `# 中文（English）`。标题的中文部分与 sidebar 菜单文字的中文部分一致。
 2. `## 0. 一句话结论`。简短结论 + 各方对比表（列固定为 维度 + 本篇参与方）+ 心智锚点 + 来源链接行。
 3. 正文各节 `## N. 标题 {#语义id}`。N 从 1 起。需要时用 `### N.M 子标题 {#语义id}`。
 4. 各方代码对照用 `::: code-group`，内部依次是：

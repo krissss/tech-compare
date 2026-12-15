@@ -115,3 +115,21 @@
 .lang-sync-mount {
   display: none;
 }
+
+/* 侧栏菜单英文副标题：另起一行、小字淡色。VitePress 对 menu text 用 v-html，
+   所以副标题直接写在 sets.ts 的文字里，这里只管样式。 */
+.VPSidebarItem .text .sidebar-en {
+  display: block;
+  margin-top: -2px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  color: var(--vp-c-text-3);
+  letter-spacing: 0.01em;
+}
+
+.VPSidebarItem .text:hover .sidebar-en,
+.VPSidebarItem.is-active .text .sidebar-en {
+  color: var(--vp-c-text-3);
+}
