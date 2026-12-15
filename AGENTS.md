@@ -36,6 +36,18 @@ key 是 `/{集合}/` 路径前缀；首页无侧栏，分篇页只显示文章�
 顶部已移除 nav 与 search，只保留主题切换。
 不要在 config 里加回 `nav` 或 `search`。
 
+**文章元信息**（更新时间 + 字数）由 `ArticleMeta.vue` + `vitepress-plugin-word-count` 实现。
+插件在渲染期把 `wordCount` 注入 frontmatter，`lastUpdated` 来自 config 的 `lastUpdated: true`（数据仍需开启）。
+VitePress 没有「标题后」插槽，组件挂在 `doc-before`，靠 MutationObserver 等 h1 出现后把自身移到 h1 后面；首次挂载直接移会找不到 h1。
+页脚那份更新时间由 `style.css` 的 `.VPDocFooter .last-updated` 隐藏，避免重复。
+首页（`/`）用 `isHome` 隐藏元信息——它是集合索引，没有正文。
+间距由 `.article-meta { margin: 12px 0 0 }` 与 `.article-meta + h2 { margin-top: 32px }` 控制：标题下方留白、与下一节的 48px 默认节奏收紧。
+
+**侧栏分组引导线与选中高亮**由 `style.css` 两条规则实现：
+- `.VPSidebarItem.level-0 > .items` 加 `border-left` + `padding-left: 16px`（VitePress 默认只给 level-1+ 的 `.items` 加）。竖线落在 `.items` 左边缘，正好与一级分组标题 `.text` 的文字左边缘同一 x；不要加 `margin-left`，否则竖线会跑到标题左侧。子项文字靠 padding 缩进 17px，默认 `.indicator { left: -17px }` 因此自动压回竖线上。
+- `.VPSidebarItem.level-1.is-active > .item > .indicator` 给选中项竖线上品牌色；VitePress 默认只给 level-2+ 上色，本站文章是 level-1，必须单独补。
+改这两处前先确认竖线 x 与一级标题文字 x 相等、选中高亮仍在。
+
 **Mermaid 图**由 `vitepress-plugin-mermaid` 支持。
 config.mts 用 `withMermaid(defineConfig({...}))` 包装，配置里留了空的 `mermaid: {}`。
 插件自动注册 `Mermaid.vue`，明暗主题随 body 的 `dark` class 切换，无需在 theme 里注册组件或引 CSS。

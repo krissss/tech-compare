@@ -133,3 +133,56 @@
 .VPSidebarItem.is-active .text .sidebar-en {
   color: var(--vp-c-text-3);
 }
+
+/* 分组（level-0）文章子项左侧的引导线。
+   竖线与分组标题文字左边缘对齐，子项文字靠 padding 缩进。
+   indicator 默认 left:-17px 与这里的 padding-left:16px 配套，正好压在竖线上。 */
+.VPSidebarItem.level-0 > .items {
+  border-left: 1px solid var(--vp-c-divider);
+  padding-left: 16px;
+}
+
+/* 选中项的竖线高亮。VitePress 默认只给 level-2+ 的 indicator 上色，
+   本站文章是 level-1，单独补上。 */
+.VPSidebarItem.level-1.is-active > .item > .indicator {
+  background-color: var(--vp-c-brand-1);
+  top: 2px;
+  bottom: 2px;
+}
+
+/* 文章标题下方的元信息：更新时间与字数。由 ArticleMeta.vue 移到 h1 之后。 */
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--vp-c-text-3);
+}
+
+/* 元信息紧接 h1，下一节 h2 的 48px 上边距在这里显得过空，单独收紧。 */
+.article-meta + h2 {
+  margin-top: 32px;
+}
+
+.article-meta-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.article-meta-item + .article-meta-item::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-right: 14px;
+  border-radius: 50%;
+  background: var(--vp-c-text-3);
+  vertical-align: middle;
+}
+
+/* 更新时间已在标题下方显示，隐藏页脚那份，避免重复。 */
+.VPDocFooter .last-updated {
+  display: none;
+}

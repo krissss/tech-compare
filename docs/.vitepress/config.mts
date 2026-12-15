@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+import { withWordCountAndReadingTime } from 'vitepress-plugin-word-count'
 import { sets, siteTitle } from './sets'
 
 const sidebar = Object.fromEntries(
@@ -24,6 +25,14 @@ export default withMermaid(defineConfig({
 
   mermaid: {
     // 插件会按 body 上的 dark class 自动切换明暗主题，这里不锁 theme
+  },
+
+  markdown: {
+    // 字数统计在渲染期注入 frontmatter（wordCount / readingTime），
+    // 标题下方的元信息组件直接读这两个字段。
+    config(md) {
+      md.render = withWordCountAndReadingTime(md.render)
+    },
   },
 
   vite: {
