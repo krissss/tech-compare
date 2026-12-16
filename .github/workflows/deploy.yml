@@ -36,7 +36,8 @@ jobs:
         run: npm ci
 
       - name: Build
-        run: npm run docs:build -- --base /laravel-compare/
+        # 项目站点路径 https://krissss.github.io/tech-compare/，base 必须与仓库名一致
+        run: npm run docs:build -- --base /tech-compare/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
