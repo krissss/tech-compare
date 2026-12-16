@@ -5,47 +5,47 @@
 两家同为 PHP，大量底层组件同源：webman 复用 Composer 生态，日志直接用 Monolog，ORM 可选 Laravel 的 Illuminate Database。
 差别不在组件本身，而在「自带还是自选」——Laravel 默认装好，webman 按需引入。
 
-| 维度 | Laravel | webman |
-| --- | --- | --- |
-| ORM | 自带 Eloquent | 可选 Illuminate Database / ThinkORM / Medoo |
-| 日志 | 自带，底层 Monolog | 直接用 Monolog，`config/log.php` 配置 |
-| 模板 | 自带 Blade | 可选 Raw / Twig / Blade / ThinkPHP |
-| 缓存 | 自带，多驱动 | `config/cache.php`，file / redis / array |
-| 数据库配置 | `config/database.php` + `.env` | `config/database.php`，直接写在文件里 |
-| 依赖来源 | 框架自带为主 | 全部来自 Composer |
-| 复用方式 | 框架封装后暴露 | 装包后直接用原组件 API |
-
-心智锚点：webman 的 `config/database.php` 就是把 Illuminate Database 的连接配置搬了过来；在 webman 里写查询用的仍是同一套 Eloquent / Query Builder。
-
-来源：[webman 理念](https://www.workerman.net/doc/webman/#webman%E7%90%86%E5%BF%B5) · [webman 配置](https://www.workerman.net/doc/webman/config.html) · [Laravel 首页](https://laravel.com/php)
+心智锚点：同一能力优先找同一套 Composer 组件，API 一致时只是引入方式不同。具体组件来源见下表。
 
 ## 1. 为什么能共用 {#why}
 
-webman 只保留路由、中间件、session、自定义进程接口四块核心，其余能力全部交给 Composer 生态。[webman 理念](https://www.workerman.net/doc/webman/#webman%E7%90%86%E5%BF%B5)
+webman 官方把最小内核定为路由、中间件、session、自定义进程接口四块，其余能力尽量交给 Composer 生态。[webman 理念](https://www.workerman.net/doc/webman/#webman%E7%90%86%E5%BF%B5)
+
+但 webman 另有一批不属于这四块、也不是普通 Composer 组件的框架特性：命令行 [webman/console](https://www.workerman.net/doc/webman/plugin/console.html)、HTTP / WebSocket / TCP / UDP 多协议进程、[插件机制](https://www.workerman.net/doc/webman/plugin.html)、热更新 monitor，以及[二进制打包](https://www.workerman.net/doc/webman/others/bin.html)。这些是 webman 自己的形态差异，不能归进「同源组件」，需要单独看。
 
 Laravel 的许多组件本来就发布在 Packagist 上。
-webman 直接装这些包，便得到同源能力，例如 `illuminate/database` 与 `symfony/translation`。
+webman 直接装这些包，便得到同源能力，例如 `webman/database`（底层 Illuminate Database）与 `symfony/translation`。
 
 结论是「同源不同壳」：底层 API 一样，差异只在初始化与配置入口。
 
 ## 2. 组件对照表 {#table}
 
-| 能力 | Laravel 落点 | webman 落点 | 是否同源 |
-| --- | --- | --- | --- |
-| ORM / 查询 | `app/Models/` + Eloquent | `app/model/` + Illuminate Database 等 | 同源（选 Illuminate 时） |
-| 日志 | `config/logging.php` | `config/log.php`，handler 为 Monolog | 同源（Monolog） |
-| 模板 | `resources/views/*.blade.php` | `app/view/`，`config/view.php` 选引擎 | 可选同源（Blade） |
-| 缓存 | `config/cache.php` | `config/cache.php` | 各自实现，配置项相似 |
-| Redis | `config/database.php` | `config/redis.php` | 各自实现 |
-| 多语言 | `lang/` + 翻译组件 | `config/translation.php` + `resource/translations/` | 可用 Symfony Translation |
-| 异常处理 | 内核 + `bootstrap/app.php` | `config/exception.php` | 各自实现 |
-| 容器 | 自带服务容器 | `config/container.php`，PSR-11 | 不同实现 |
+下表按能力列组件来源，两边都优先给官方手册；同一行同源与否看最后一列。具体配置项不在此重复，需要时点链接查手册。
 
-来源：[webman 配置文件讲解](https://www.workerman.net/doc/webman/config.html#%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6%E8%AE%B2%E8%A7%A3) · [Laravel 配置](https://laravel.com/php/docs/configuration)
+| 能力 | Laravel 组件及来源 | webman 组件及来源 | 是否同源 |
+| --- | --- | --- | --- |
+| ORM / 查询 | [Eloquent / Illuminate Database](https://laravel.com/php/docs/eloquent)（框架自带） | [webman/database](https://www.workerman.net/doc/webman/db/tutorial.html)（底层 Illuminate Database，带连接池）· [ThinkORM](https://www.workerman.net/doc/webman/db/thinkorm.html) · [Medoo](https://www.workerman.net/doc/webman/db/medoo.html) | 底层 Illuminate 时同源 |
+| 日志 | [Laravel Logging](https://laravel.com/php/docs/logging)（底层 Monolog） | [webman 日志](https://www.workerman.net/doc/webman/log.html)（底层 Monolog） | 同源（Monolog） |
+| 模板 | [Blade](https://laravel.com/php/docs/blade)（自带） | [Raw / Twig / Blade / ThinkPHP](https://www.workerman.net/doc/webman/view.html) | 选 Blade 时同源 |
+| 缓存 | [Laravel Cache](https://laravel.com/php/docs/cache)（自带多驱动） | [webman 缓存](https://www.workerman.net/doc/webman/db/cache.html)（自带 file / redis / array） | 各自实现 |
+| Redis | [Laravel Redis](https://laravel.com/php/docs/redis) | [webman Redis](https://www.workerman.net/doc/webman/config.html#redis.php) | 各自实现 |
+| 多语言 | [Laravel Localization](https://laravel.com/php/docs/localization) | [webman 多语言](https://www.workerman.net/doc/webman/config.html#translation.php)（底层 Symfony Translation） | 选 Symfony 时同源 |
+| 异常处理 | [Laravel Errors](https://laravel.com/php/docs/errors) | [webman 异常](https://www.workerman.net/doc/webman/exception.html) | 各自实现 |
+| 容器 | [Laravel 服务容器](https://laravel.com/php/docs/container) | [Webman\Container](https://www.workerman.net/doc/webman/config.html#container.php)（底层 PSR-11） | 不同实现 |
+| 事件 | [Laravel Events](https://laravel.com/php/docs/events) | [webman/event](https://www.workerman.net/doc/webman/components/event.html) | 不同 API |
+| 队列 | [Laravel Queues](https://laravel.com/php/docs/queues) · [Horizon](https://laravel.com/php/docs/horizon) | [自定义进程](https://www.workerman.net/doc/webman/process.html) · [webman/redis-queue](https://www.workerman.net/plugin/12) | 不同实现 |
+| Session | [Laravel Session](https://laravel.com/php/docs/session) | [webman Session](https://www.workerman.net/doc/webman/session.html) | 各自实现 |
+| HTTP 请求 / 响应 | [Requests](https://laravel.com/php/docs/requests) · [Responses](https://laravel.com/php/docs/responses) | [Request](https://www.workerman.net/doc/webman/request.html) · [Response](https://www.workerman.net/doc/webman/response.html) | 不同 API |
+| 路由 | [Laravel Routing](https://laravel.com/php/docs/routing) | [webman Route](https://www.workerman.net/doc/webman/route.html) | 不同 API |
+| 中间件 | [Laravel Middleware](https://laravel.com/php/docs/middleware) | [webman Middleware](https://www.workerman.net/doc/webman/middleware.html) | 接口不同 |
+| 认证授权 | [Authentication](https://laravel.com/php/docs/authentication) · [Authorization](https://laravel.com/php/docs/authorization) | [插件机制](https://www.workerman.net/doc/webman/plugin.html)，认证包自选 | 不同 |
+| 命令行 | [Artisan](https://laravel.com/php/docs/artisan)（框架自带） | [webman/console](https://www.workerman.net/doc/webman/plugin/console.html)（底层 Symfony Console，需装包） | 不同 |
+
+来源：[webman 手册](https://www.workerman.net/doc/webman/) · [webman 配置](https://www.workerman.net/doc/webman/config.html) · [Laravel 文档](https://laravel.com/php/docs)
 
 ## 3. 日志：同一套 Monolog {#logging}
 
-webman 的 `config/log.php` 直接把 handler 配成 `Monolog\Handler\RotatingFileHandler`，formatter 用 `Monolog\Formatter\LineFormatter`。[webman log.php](https://www.workerman.net/doc/webman/config.html#log.php)
+webman 的 `config/log.php` 直接把 handler 配成 `Monolog\Handler\RotatingFileHandler`，formatter 用 `Monolog\Formatter\LineFormatter`。[webman 日志](https://www.workerman.net/doc/webman/log.html)
 
 Laravel 的日志通道也基于 Monolog，配置入口在 `config/logging.php`。[Laravel 日志](https://laravel.com/php/docs/logging)
 
@@ -120,15 +120,15 @@ return [
 
 :::
 
-webman 的 array 驱动是内存缓存，重启后失效。[webman cache.php](https://www.workerman.net/doc/webman/config.html#cache.php)
+webman 的 array 驱动是内存缓存，重启后失效。[webman 缓存](https://www.workerman.net/doc/webman/db/cache.html)
 
 Laravel 的缓存驱动见 [Laravel 缓存](https://laravel.com/php/docs/cache)。
 
 ## 5. ORM：同一套 Eloquent 写法 {#orm}
 
-webman 的数据库配置格式与 Illuminate Database 一致：`driver`、`host`、`database`、`username` 等字段都保留。[webman database.php](https://www.workerman.net/doc/webman/config.html#database.php)
+webman 默认用独立包 `webman/database`（底层 Illuminate Database，额外带连接池），配置格式与 Laravel 一致：`driver`、`host`、`database`、`username` 等字段都保留。[webman 数据库](https://www.workerman.net/doc/webman/db/tutorial.html)
 
-如果 ORM 选 Illuminate Database，模型定义与查询写法和 Laravel 相同。
+用这套包时，模型定义与查询写法和 Laravel 相同。
 
 ::: code-group
 

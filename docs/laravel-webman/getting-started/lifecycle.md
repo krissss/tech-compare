@@ -67,7 +67,7 @@ webman 由 `start.php` 按 `config/process.php` 拉起 Worker，进程初始化�
 Laravel 用 Service Provider 承载启动逻辑，先对所有 provider 调 `register`，全部注册完再逐个 `boot`。
 这样 `boot` 里能依赖任何已注册的容器绑定。[Laravel 服务提供者](https://laravel.com/php/docs/lifecycle#service-providers)
 
-webman 用 `config/bootstrap.php` 放进程启动回调，另有自定义进程类可实现 `onWorkerStart`。
+webman 用 `config/bootstrap.php` 登记启动类（实现 `Webman\Bootstrap`），进程启动时执行一次 `start()`；自定义进程类另有 `onWorkerStart` 钩子。[webman 业务初始化](https://www.workerman.net/doc/webman/others/bootstrap.html)
 
 ::: code-group
 
@@ -93,19 +93,15 @@ class AppServiceProvider extends ServiceProvider
 ```
 
 ```php [webman]
-// config/bootstrap.php —— 进程启动时 onWorkerStart 运行的回调
-return [
-    // webman\event\EventManager::class,
-];
+// app/bootstrap/MemReport.php —— 进程启动初始化类
+namespace app\bootstrap;
 
-// app/TaskTest.php —— 自定义进程的启动钩子
-namespace app;
-
+use Webman\Bootstrap;
 use Workerman\Timer;
 
-class TaskTest
+class MemReport implements Bootstrap
 {
-    public function onWorkerStart()
+    public static function start($worker)
     {
         Timer::add(10, function () {
             // 每 10 秒执行一次
@@ -113,14 +109,17 @@ class TaskTest
     }
 }
 
-// config/process.php 中 'handler' => app\TaskTest::class
+// config/bootstrap.php —— 登记启动类，进程启动时加载
+return [
+    app\bootstrap\MemReport::class,
+];
 ```
 
 :::
 
 Laravel 的用户提供者放 `app/Providers`，清单在 `bootstrap/providers.php`。[Laravel 生命周期](https://laravel.com/php/docs/lifecycle#service-providers)
 
-webman 的 `bootstrap.php` 只在进程启动时跑，不在每个请求跑；这也是它和控制器构造函数的分界。[webman 自定义进程](https://www.workerman.net/doc/webman/process.html#%E8%87%AA%E5%AE%9A%E4%B9%89%E9%9D%9E%E7%9B%91%E5%90%AC%E8%BF%9B%E7%A8%8B%E4%BE%8B%E5%AD%90)
+webman 的 `bootstrap.php` 只在进程启动时跑，不在每个请求跑；这也是它和控制器构造函数的分界。[webman 业务初始化](https://www.workerman.net/doc/webman/others/bootstrap.html)
 
 ## 3. 配置读取与生效 {#config}
 

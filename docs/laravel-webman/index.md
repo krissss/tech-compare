@@ -3,7 +3,7 @@
 ## 0. 一句话结论
 
 同为 PHP 框架，Laravel 是全栈全家桶，webman 是常驻内存最小内核。
-前者替你定好目录、ORM、队列与前端，后者只给路由、中间件、session 与进程接口，其余交给 Composer 生态。
+前者替你定好目录、ORM、队列与前端；后者以路由、中间件、session、自定义进程接口为内核，另自带命令行、多协议监听、插件机制与热更新，其余组件交给 Composer 生态。
 
 | 维度 | Laravel | webman |
 | --- | --- | --- |
@@ -11,8 +11,8 @@
 | 底层 | Symfony 组件栈 + FPM / Octane | Workerman |
 | 运行模型 | FPM 每请求重建；Octane 启动一次后常驻 | 进程启动一次，请求常驻复用 |
 | 默认端口 | 开发 8000 | 8787 |
-| 自带能力 | 路由、ORM、队列、缓存、认证、前端等全套 | 仅路由、中间件、session、自定义进程接口 |
-| 生态来源 | 框架自带为主 | 全部复用 Composer 生态 |
+| 自带能力 | 路由、ORM、队列、缓存、认证、前端等全套 | 路由、中间件、session、自定义进程接口 + 命令行、多协议、插件机制、热更新、二进制打包 |
+| 生态来源 | 框架自带为主 | 组件复用 Composer，框架特有能力自带 |
 | 协议 | HTTP 为主 | HTTP / WebSocket / TCP / UDP |
 | 版本基线 | PHP 8.5，Laravel 13.x | PHP >= 8.1，webman v2 |
 | 许可 | MIT | MIT |
@@ -28,8 +28,10 @@ Laravel 把应用需要的东西打包进框架。
 新建项目即可写业务，不必逐项选型。
 
 webman 反其道而行。
-它只保留四个核心：路由、中间件、session、自定义进程接口。
-其它能力由开发者从 Composer 自行挑选，官方首页明确写了这一理念。[webman 理念](https://www.workerman.net/doc/webman/#webman%E7%90%86%E5%BF%B5)
+最小内核是四个：路由、中间件、session、自定义进程接口。
+其余 ORM、缓存、日志等通用组件由开发者从 Composer 自行挑选，官方首页明确写了这一理念。[webman 理念](https://www.workerman.net/doc/webman/#webman%E7%90%86%E5%BF%B5)
+
+但「四块」只说对了组件部分，webman 另有一批框架自带的特殊能力：命令行 [webman/console](https://www.workerman.net/doc/webman/plugin/console.html)、基于 Workerman 的 WebSocket / TCP / UDP 多协议进程、[基础插件与应用插件两级机制](https://www.workerman.net/doc/webman/plugin.html)、热更新 monitor，以及[二进制打包](https://www.workerman.net/doc/webman/others/bin.html)。这些不是 Composer 通用组件，也不是 Laravel 默认栈的对应物，是 webman 独有形态，后面分篇展开。
 
 结果是一个反向的取舍：
 
@@ -60,7 +62,7 @@ webman 用 `controller_reuse` 控制控制器是否复用，Laravel Octane 用 `
 两者的能力边界不同，但都站在 Composer 生态上。
 
 Laravel 的组件大多是自有实现：Eloquent、Blade、队列、事件、验证。
-webman 则直接复用成熟组件：ORM 可选 Illuminate Database、ThinkORM 或 Medoo，日志用 Monolog，模板用 Raw / Twig / Blade / ThinkPHP。[webman 理念](https://www.workerman.net/doc/webman/#webman%E7%90%86%E5%BF%B5) · [webman 配置](https://www.workerman.net/doc/webman/config.html)
+webman 则直接复用成熟组件：ORM 可选 webman/database（底层 Illuminate Database，带连接池）、ThinkORM 或 Medoo，日志用 Monolog，模板用 Raw / Twig / Blade / ThinkPHP。[webman 理念](https://www.workerman.net/doc/webman/#webman%E7%90%86%E5%BF%B5) · [webman 配置](https://www.workerman.net/doc/webman/config.html)
 
 因此同一类功能在两边常常是「同源但不同封装」。
 共用组件的对应关系集中放在[共用组件速览](./basics/shared-components.md)，此处不逐项展开。

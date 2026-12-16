@@ -11,7 +11,7 @@ Laravel 的异步靠队列 worker 与调度器，长驻靠 Octane；webman 的�
 | 进程数 | FPM pool / Octane workers | `config/process.php` 的 `count`，默认 CPU × 4 |
 | 后台任务 | `queue:work` + 队列连接 | 自定义进程 / Composer 组件 |
 | 定时任务 | `schedule:run` 由系统 cron 每分钟触发 | `Workerman\Timer` 或自定义进程内定时 |
-| 事件 | 自带 Events / Listeners | 第三方 `webman-event`（Symfony EventDispatcher） |
+| 事件 | 自带 Events / Listeners | 官方 `webman/event`（事件名 + `config/event.php` 回调） |
 | 热更新 | `octane:reload`、`--watch` | monitor 进程监控文件或内存 |
 | 协议扩展 | 需额外方案 | 原生 HTTP / WebSocket / TCP / UDP 进程 |
 
@@ -187,8 +187,8 @@ Laravel 的 `schedule:run` 依赖系统 cron 存在；无服务器环境可用 `
 
 ## 4. 事件 {#events}
 
-Laravel 自带事件系统，用 `event()` 或 `Event` facade 触发。
-webman 的事件是第三方插件 `webman-event`，底层用 `symfony/event-dispatcher`。[webman 事件](https://www.workerman.net/doc/webman/event.html)
+Laravel 自带事件系统，用 `event()` 或 `Event` facade 触发，事件类与监听器是显式类。
+webman 用官方 `webman/event` 组件，按事件名在 `config/event.php` 注册回调，处理函数可以是任意类方法、函数或闭包。[webman 事件](https://www.workerman.net/doc/webman/components/event.html)
 
 ::: code-group
 
@@ -204,22 +204,23 @@ event(new OrderShipped($order));
 ```
 
 ```php [webman]
-// composer require tinywan/webman-event
-// config/bootstrap.php 加入 webman\event\EventManager::class
-// config/event.php 配 listener / subscriber
+// composer require webman/event
+// config/event.php
+return [
+    'order.shipped' => [
+        [app\event\OrderShipped::class, 'handle'],
+    ],
+];
 
-use extend\event\LogErrorWriteEvent;
-use webman\event\EventManager;
+use Webman\Event\Event;
 
-EventManager::trigger(
-    new LogErrorWriteEvent($error),
-    LogErrorWriteEvent::NAME
-);
+Event::dispatch('order.shipped', $order);
 ```
 
 :::
 
-webman 的事件类继承 `Symfony\Contracts\EventDispatcher\Event`，监听器与订阅器在 `config/event.php` 注册。[webman 事件](https://www.workerman.net/doc/webman/event.html#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B)
+Laravel 的事件类与监听器通过服务提供者或 `#[Listen]` 注册。
+webman 的回调在 `config/event.php` 按事件名配置；`Event::emit()` 会自动捕获异常，`dispatch()` 不会。事件本身不是异步的，慢业务应交给消息队列。[webman 事件](https://www.workerman.net/doc/webman/components/event.html#%E8%AE%A2%E9%98%85%E4%BA%8B%E4%BB%B6)
 
 Laravel 的事件与监听器见 [Laravel 事件](https://laravel.com/php/docs/events)。
 
