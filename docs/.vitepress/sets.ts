@@ -15,6 +15,60 @@ export type CompareSet = {
 // 新增集合：加一项，name 与 docs/ 下的目录名一致。
 export const sets: CompareSet[] = [
   {
+    name: 'php-java-go-rust',
+    text: '四种语言对照',
+    summary: 'PHP、Java、Go、Rust 在同一件事上的写法差异，按常用能力逐篇并排对照。',
+    participants: ['PHP', 'Java', 'Go', 'Rust'],
+    groups: [
+      {
+        text: '入门<span class="sidebar-en">Getting Started</span>',
+        items: [
+          ['总览<span class="sidebar-en">Overview</span>', ''],
+          ['环境与工具链<span class="sidebar-en">Toolchain</span>', 'getting-started/toolchain'],
+          ['程序入口<span class="sidebar-en">Entry Point</span>', 'getting-started/entry-point'],
+        ],
+      },
+      {
+        text: '语言基础<span class="sidebar-en">Language Basics</span>',
+        items: [
+          ['变量与常量<span class="sidebar-en">Variables &amp; Constants</span>', 'language/variables'],
+          ['类型系统<span class="sidebar-en">Type System</span>', 'language/types'],
+          ['字符串<span class="sidebar-en">Strings</span>', 'language/strings'],
+          ['控制流<span class="sidebar-en">Control Flow</span>', 'language/control-flow'],
+          ['函数与闭包<span class="sidebar-en">Functions &amp; Closures</span>', 'language/functions'],
+          ['集合<span class="sidebar-en">Collections</span>', 'language/collections'],
+          ['结构体与类<span class="sidebar-en">Structs &amp; Classes</span>', 'language/structs'],
+          ['泛型<span class="sidebar-en">Generics</span>', 'language/generics'],
+          ['错误处理<span class="sidebar-en">Error Handling</span>', 'language/error-handling'],
+          ['枚举与模式匹配<span class="sidebar-en">Enums &amp; Patterns</span>', 'language/enums'],
+        ],
+      },
+      {
+        text: '运行时<span class="sidebar-en">Runtime</span>',
+        items: [
+          ['并发模型<span class="sidebar-en">Concurrency</span>', 'concurrency/concurrency'],
+          ['内存与所有权<span class="sidebar-en">Memory &amp; Ownership</span>', 'concurrency/memory'],
+        ],
+      },
+      {
+        text: '工程<span class="sidebar-en">Engineering</span>',
+        items: [
+          ['模块化<span class="sidebar-en">Modules</span>', 'engineering/modules'],
+          ['测试<span class="sidebar-en">Testing</span>', 'engineering/testing'],
+          ['Web 与 JSON<span class="sidebar-en">Web &amp; JSON</span>', 'engineering/web-json'],
+          ['日期与时间<span class="sidebar-en">Date &amp; Time</span>', 'engineering/date-time'],
+          ['文件与 I/O<span class="sidebar-en">Files &amp; I/O</span>', 'engineering/file-io'],
+          ['日志<span class="sidebar-en">Logging</span>', 'engineering/logging'],
+          ['数据库访问<span class="sidebar-en">Database Access</span>', 'engineering/database'],
+          ['HTTP 客户端<span class="sidebar-en">HTTP Client</span>', 'engineering/http-client'],
+          ['反射与元编程<span class="sidebar-en">Reflection</span>', 'engineering/reflection'],
+          ['命令行应用<span class="sidebar-en">Command Line</span>', 'engineering/command-line'],
+          ['构建与部署<span class="sidebar-en">Build &amp; Deploy</span>', 'engineering/build-deploy'],
+        ],
+      },
+    ],
+  },
+  {
     name: 'laravel-php-go-rust',
     text: 'Laravel 三方对照',
     summary: '同一个框架概念的三种实现，按核心组件逐篇并排对照。',
