@@ -2,28 +2,29 @@
 
 ## 0. 一句话结论
 
-文件读写的基本动作四家都有，差异在错误怎么返回、以及标准库是否把常用操作压成一行。
+文件读写的基本动作五家都有，差异在错误怎么返回、以及标准库是否把常用操作压成一行。
 
 - PHP 的 `file_get_contents` / `file_put_contents` 最直接，失败返回 `false` 并告警
+- Python 用 `pathlib` + `open`，异常统一为 `OSError` 子类
 - Java 用 `Files` 工具类，失败抛受检异常 `IOException`
 - Go 用 `os.ReadFile` / `os.WriteFile`，错误作为最后一个返回值
 - Rust 用 `std::fs`，结果统一装进 `io::Result<T>`
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 一次读文件 | `file_get_contents` | `Files.readString` | `os.ReadFile` | `fs::read_to_string` |
-| 一次写文件 | `file_put_contents` | `Files.writeString` | `os.WriteFile` | `fs::write` |
-| 错误形式 | `false` + warning | 受检异常 `IOException` | `error` 返回值 | `Result<T, io::Error>` |
-| 逐行读 | `fgets` 循环 | `Files.lines` / `BufferedReader` | `bufio.Scanner` | `BufRead::lines` |
-| 路径拼接 | `__DIR__ . '/x'` | `Path.of` / `resolve` | `filepath.Join` | `PathBuf::join` |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 一次读文件 | `file_get_contents` | `Path.read_text` / `write_text` | `Files.readString` | `os.ReadFile` | `fs::read_to_string` |
+| 一次写文件 | `file_put_contents` | `Path.write_text` | `Files.writeString` | `os.WriteFile` | `fs::write` |
+| 错误形式 | `false` + warning | 抛 `OSError` 子类 | 受检异常 `IOException` | `error` 返回值 | `Result<T, io::Error>` |
+| 逐行读 | `fgets` 循环 | `for line in f` | `Files.lines` / `BufferedReader` | `bufio.Scanner` | `BufRead::lines` |
+| 路径拼接 | `__DIR__ . '/x'` | `Path(__file__).parent / 'x'` | `Path.of` / `resolve` | `filepath.Join` | `PathBuf::join` |
 
-心智锚点：Java 把 I/O 错误写进方法签名强制处理，Go 与 Rust 把它变成返回值，PHP 最宽松，不检查也能跑。
+心智锚点：Java 把 I/O 错误写进方法签名强制处理，Go 与 Rust 把它变成返回值，Python 与 PHP 靠运行时异常或不检查。
 
-来源：[PHP 文件系统](https://www.php.net/manual/en/book.filesystem.php) · [Java Files](https://docs.oracle.com/javase/tutorial/essential/io/) · [Go os](https://pkg.go.dev/os) · [Rust std::fs](https://doc.rust-lang.org/std/fs/index.html)
+来源：[PHP 文件系统](https://www.php.net/manual/en/book.filesystem.php) · [Python pathlib](https://docs.python.org/3/library/pathlib.html) · [Java Files](https://docs.oracle.com/javase/tutorial/essential/io/) · [Go os](https://pkg.go.dev/os) · [Rust std::fs](https://doc.rust-lang.org/std/fs/index.html)
 
 ## 1. 一次性读写 {#read-write}
 
-常见的小文件读写，四家都能一行完成。[PHP file_get_contents](https://www.php.net/manual/en/function.file-get-contents.php) · [Java Files](https://docs.oracle.com/javase/tutorial/essential/io/fileio.html) · [Go os](https://pkg.go.dev/os#ReadFile) · [Rust fs](https://doc.rust-lang.org/std/fs/fn.read_to_string.html)
+常见的小文件读写，五家都能一行完成。[PHP file_get_contents](https://www.php.net/manual/en/function.file-get-contents.php) · [Java Files](https://docs.oracle.com/javase/tutorial/essential/io/fileio.html) · [Go os](https://pkg.go.dev/os#ReadFile) · [Rust fs](https://doc.rust-lang.org/std/fs/fn.read_to_string.html)
 
 ::: code-group
 
@@ -34,6 +35,13 @@ if ($text === false) {
 }
 
 file_put_contents(__DIR__ . '/out.txt', $text);
+```
+
+```python [Python]
+from pathlib import Path
+
+text = Path('data.txt').read_text(encoding='utf-8')
+Path('out.txt').write_text(text, encoding='utf-8')
 ```
 
 ```java [Java]
@@ -66,7 +74,7 @@ fs::write("out.txt", &text)?;
 
 ## 2. 逐行读取 {#lines}
 
-大文件不适合一次性载入，四家都提供流式读取。[PHP fgets](https://www.php.net/manual/en/function.fgets.php) · [Java Files.lines](https://docs.oracle.com/javase/tutorial/essential/io/fileio.html) · [Go bufio.Scanner](https://pkg.go.dev/bufio#Scanner) · [Rust BufRead](https://doc.rust-lang.org/std/io/trait.BufRead.html#method.lines)
+大文件不适合一次性载入，五家都提供流式读取。[PHP fgets](https://www.php.net/manual/en/function.fgets.php) · [Java Files.lines](https://docs.oracle.com/javase/tutorial/essential/io/fileio.html) · [Go bufio.Scanner](https://pkg.go.dev/bufio#Scanner) · [Rust BufRead](https://doc.rust-lang.org/std/io/trait.BufRead.html#method.lines)
 
 ::: code-group
 
@@ -80,6 +88,13 @@ while (($line = fgets($handle)) !== false) {
     echo trim($line), PHP_EOL;
 }
 fclose($handle);
+```
+
+```python [Python]
+with open('data.txt', encoding='utf-8') as f:
+    for line in f:
+        print(line.strip())
+# 离开 with 自动关闭
 ```
 
 ```java [Java]
@@ -126,6 +141,15 @@ for line in BufReader::new(file).lines() {
 $text = @file_get_contents('missing.txt');  // @ 抑制 warning
 ```
 
+```python [Python]
+from pathlib import Path
+
+try:
+    text = Path('missing.txt').read_text()
+except FileNotFoundError:
+    pass  # OSError 的子类
+```
+
 ```java [Java]
 // 不 catch 就无法编译（受检异常）
 try {
@@ -157,7 +181,7 @@ match fs::read_to_string("missing.txt") {
 
 ## 4. 路径与目录 {#paths}
 
-路径拼接和目录遍历四家都有对应 API，但 PHP 的字符串拼接不做规范化。[PHP DirectoryIterator](https://www.php.net/manual/en/class.directoryiterator.php) · [Java Path](https://docs.oracle.com/javase/tutorial/essential/io/pathOps.html) · [Go filepath](https://pkg.go.dev/path/filepath) · [Rust Path](https://doc.rust-lang.org/std/path/struct.Path.html)
+路径拼接和目录遍历五家都有对应 API，但 PHP 的字符串拼接不做规范化。[PHP DirectoryIterator](https://www.php.net/manual/en/class.directoryiterator.php) · [Java Path](https://docs.oracle.com/javase/tutorial/essential/io/pathOps.html) · [Go filepath](https://pkg.go.dev/path/filepath) · [Rust Path](https://doc.rust-lang.org/std/path/struct.Path.html)
 
 ::: code-group
 
@@ -169,6 +193,15 @@ foreach (new DirectoryIterator(__DIR__) as $file) {
         echo $file->getFilename(), PHP_EOL;
     }
 }
+```
+
+```python [Python]
+from pathlib import Path
+
+dir_path = Path(__file__).parent
+path = dir_path / 'data.txt'
+for entry in dir_path.iterdir():
+    print(entry.name)
 ```
 
 ```java [Java]

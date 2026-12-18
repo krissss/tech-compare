@@ -2,24 +2,25 @@
 
 ## 0. 一句话结论
 
-四家对「可恢复错误」的表达方式不同，直接决定函数签名和调用方写法。
+五家对「可恢复错误」的表达方式不同，直接决定函数签名和调用方写法。
 
 - PHP / Java 用异常，出错时中断当前流程并向上抛出
+- Python 用异常，所有异常都继承 `BaseException`
 - Go 用多返回值，把错误当普通值显式传递
 - Rust 用 `Result<T, E>`，编译器强制调用方处理
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 可恢复错误 | `Throwable` 异常 | `Exception` 异常 | `error` 接口返回值 | `Result<T, E>` |
-| 不可恢复错误 | `Error` / fatal | `Error` | `panic` | `panic!` |
-| 函数签名体现 | 不体现 | `throws` 声明 checked | 返回值含 `error` | 返回 `Result<T, E>` |
-| 调用方处理 | `try` / `catch` | `try` / `catch` | `if err != nil` | `?` / `match` |
-| 强制处理 | 否 | checked 强制 | 否，靠约定 | 是，类型系统强制 |
-| finally | `finally` | `finally` | `defer` | RAII / Drop |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 可恢复错误 | `Throwable` 异常 | `BaseException` 异常 | `Exception` 异常 | `error` 接口返回值 | `Result<T, E>` |
+| 不可恢复错误 | `Error` / fatal | 无此区分，异常皆非强制 | `Error` | `panic` | `panic!` |
+| 函数签名体现 | 不体现 | 不体现 | `throws` 声明 checked | 返回值含 `error` | 返回 `Result<T, E>` |
+| 调用方处理 | `try` / `catch` | `try` / `except` | `try` / `catch` | `if err != nil` | `?` / `match` |
+| 强制处理 | 否 | 否 | checked 强制 | 否，靠约定 | 是，类型系统强制 |
+| finally | `finally` | `finally` / `with` | `finally` | `defer` | RAII / Drop |
 
-心智锚点：Go 把错误值化，Rust 把错误类型化，两者都让错误出现在函数签名里；PHP 与 Java 把错误藏在控制流之外。
+心智锚点：Go 把错误值化，Rust 把错误类型化，两者都让错误出现在函数签名里；PHP / Java / Python 用异常，让错误跳出正常控制流。
 
-来源：[PHP Throwable](https://www.php.net/manual/en/class.throwable.php) · [Java 异常](https://docs.oracle.com/javase/tutorial/essential/exceptions/index.html) · [Go error](https://go.dev/tour/flowcontrol/12) · [Rust 错误处理](https://doc.rust-lang.org/book/ch09-00-error-handling.html)
+来源：[PHP Throwable](https://www.php.net/manual/en/class.throwable.php) · [Python 异常](https://docs.python.org/3/tutorial/errors.html) · [Java 异常](https://docs.oracle.com/javase/tutorial/essential/exceptions/index.html) · [Go error](https://go.dev/tour/flowcontrol/12) · [Rust 错误处理](https://doc.rust-lang.org/book/ch09-00-error-handling.html)
 
 ## 1. 抛出异常 {#throw}
 
@@ -38,6 +39,13 @@ function divide(int $a, int $b): float
     }
     return $a / $b;
 }
+```
+
+```python [Python]
+def divide(a, b):
+    if b == 0:
+        raise ValueError('division by zero')
+    return a / b
 ```
 
 ```java [Java]
@@ -85,6 +93,15 @@ try {
 }
 ```
 
+```python [Python]
+try:
+    result = divide(10, 0)
+except ValueError as e:
+    print(e)
+finally:
+    print('done')
+```
+
 ```java [Java]
 try {
     double result = divide(10, 0);
@@ -129,6 +146,12 @@ try {
 }
 ```
 
+```python [Python]
+with open('data.txt') as f:
+    data = f.read()
+# 离开 with 自动关闭文件
+```
+
 ```java [Java]
 try (BufferedReader br = new BufferedReader(new FileReader("data.txt"))) {
     // try-with-resources，自动关闭
@@ -167,6 +190,12 @@ function loadUser(int $id): array
     // 异常自动向上冒泡，无需声明
     return fetch($id);
 }
+```
+
+```python [Python]
+def load_user(user_id):
+    # 异常自动向上冒泡，无需声明
+    return fetch(user_id)
 ```
 
 ```java [Java]

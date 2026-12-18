@@ -2,25 +2,26 @@
 
 ## 0. 一句话结论
 
-四家都区分整数、浮点、布尔、字符串，差别在类型何时确定、是否强制。
+五家都区分整数、浮点、布尔、字符串，差别在类型何时确定、是否强制。
 
 - PHP 运行时确定，变量本身无类型
+- Python 运行时确定类型，变量可随时换类型
 - Java / Go / Rust 编译期确定，变量类型固定
 - Rust 额外把所有权纳入类型系统
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 类型检查 | 运行时 | 编译期 | 编译期 | 编译期 |
-| 类型声明 | 参数 / 返回可标注 | 变量必写类型 | 变量类型后置或推断 | 变量推断，标注用冒号 |
-| 整数 | `int` 平台相关 | `int` 32 位，8 种基本类型 | `int` 平台相关，定长可选 | `i32` 默认，定长显式 |
-| 字符串 | `string` 字节序列 | `String` 不可变 | `string` 不可变字节序列 | `String` / `&str` |
-| 空值 | `null` | `null` 仅引用类型 | 无 null，零值可用 | 无 null，用 `Option<T>` |
-| 类型转换 | 自动 / 强制转换 | 显式 cast | 显式 `T(x)` | 显式 `as` |
-| 类型推断 | 无 | 局部变量 `var` | `:=` / 无类型常量 | `let` 全面推断 |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 类型检查 | 运行时 | 运行时，变量可换类型 | 编译期 | 编译期 | 编译期 |
+| 类型声明 | 参数 / 返回可标注 | 函数参数可标注，非强制 | 变量必写类型 | 变量类型后置或推断 | 变量推断，标注用冒号 |
+| 整数 | `int` 平台相关 | `int` 任意精度 | `int` 32 位，8 种基本类型 | `int` 平台相关，定长可选 | `i32` 默认，定长显式 |
+| 字符串 | `string` 字节序列 | `str` 不可变 | `String` 不可变 | `string` 不可变字节序列 | `String` / `&str` |
+| 空值 | `null` | `None` | `null` 仅引用类型 | 无 null，零值可用 | 无 null，用 `Option<T>` |
+| 类型转换 | 自动 / 强制转换 | 显式 `int(x)` / `str(x)` | 显式 cast | 显式 `T(x)` | 显式 `as` |
+| 类型推断 | 无 | 无需声明，靠推断 | 局部变量 `var` | `:=` / 无类型常量 | `let` 全面推断 |
 
-心智锚点：Java / Go 用「显式声明 + 编译检查」，Rust 在此基础上追加强制的类型安全，PHP 把检查留到运行期。
+心智锚点：Java / Go 用「显式声明 + 编译检查」，Rust 在此基础上追加强制的类型安全，PHP 与 Python 把检查留到运行期；Python 的类型注解靠 mypy 等工具校验。
 
-来源：[PHP 类型](https://www.php.net/manual/en/language.types.php) · [Java 基本类型](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/datatypes.html) · [Go 基础类型](https://go.dev/tour/basics/11) · [Rust 数据类型](https://doc.rust-lang.org/book/ch03-02-data-types.html)
+来源：[PHP 类型](https://www.php.net/manual/en/language.types.php) · [Python 类型](https://docs.python.org/3/library/stdtypes.html) · [Java 基本类型](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/datatypes.html) · [Go 基础类型](https://go.dev/tour/basics/11) · [Rust 数据类型](https://doc.rust-lang.org/book/ch03-02-data-types.html)
 
 ## 1. 基本类型 {#primitives}
 
@@ -38,6 +39,16 @@ $string = 'hello';
 $nothing = null;
 
 // PHP 无定长整数类型
+```
+
+```python [Python]
+i = 42
+f = 3.14
+flag = True
+s = 'hello'
+nothing = None
+
+# int 任意精度，无定长整数类型
 ```
 
 ```java [Java]
@@ -81,6 +92,14 @@ function findUser(int $id): ?User
 }
 ```
 
+```python [Python]
+def find_user(user_id):
+    return User() if user_id == 1 else None
+
+# 注解只提示，运行期不强制
+def find_user_typed(user_id: int) -> User | None: ...
+```
+
 ```java [Java]
 public User findUser(int id) {
     return id == 1 ? new User() : null;
@@ -118,6 +137,11 @@ $sum = '5' + 3;      // 自动转成数字，结果 8
 $int = (int) '42';   // 强制转换
 ```
 
+```python [Python]
+total = '5' + 3   # TypeError，不自动转换
+i = int('42')     # 显式转换
+```
+
 ```java [Java]
 int i = 42;
 long l = i;          // 自动 widening
@@ -147,6 +171,11 @@ Java 用 `var` 做局部变量推断，Go 用 `:=`，Rust 的 `let` 天然推断
 ```php [PHP]
 // PHP 无类型推断，变量无静态类型
 $name = 'Alice';
+```
+
+```python [Python]
+name: str = 'Alice'  # 注解，运行期不检查
+count = 1               # 推断为 int
 ```
 
 ```java [Java]

@@ -2,24 +2,25 @@
 
 ## 0. 一句话结论
 
-四家都有函数和闭包，差别在函数能不能独立存在、参数怎么传、返回值怎么声明。
+五家都有函数和闭包，差别在函数能不能独立存在、参数怎么传、返回值怎么声明。
 
 - PHP 函数可独立定义；Java 函数必须属于类；Go / Rust 函数可独立定义
+- Python 函数可独立定义，多返回值靠元组，闭包直接捕获
 - Go 支持多返回值；Rust 用元组；Java 需自定义类或泛型容器
 - 闭包捕获方式不同：PHP 用 `use`，Java 只能捕获 effectively final 变量
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 函数归属 | 可独立 | 必须属于类 | 可独立 | 可独立 |
-| 返回声明 | `: type` 可选 | 必须写返回类型 | 返回类型后置 | `-> type` |
-| 多返回值 | 靠数组 / 对象 | 靠自定义类 | 原生多返回值 | 元组 |
-| 闭包 | `function () use ()` / 箭头函数 | lambda | func literal | 闭包 `|...|` |
-| 捕获变量 | `use` 显式列出 | effectively final | 直接捕获引用 | 按借用规则捕获 |
-| 高阶函数 | 可传入 callable | 函数式接口 | 函数是一等值 | 函数指针 / 泛型 |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 函数归属 | 可独立 | 可独立 | 必须属于类 | 可独立 | 可独立 |
+| 返回声明 | `: type` 可选 | 注解可选，非强制 | 必须写返回类型 | 返回类型后置 | `-> type` |
+| 多返回值 | 靠数组 / 对象 | 元组 | 靠自定义类 | 原生多返回值 | 元组 |
+| 闭包 | `function () use ()` / 箭头函数 | `lambda` | lambda | func literal | 闭包 `|...|` |
+| 捕获变量 | `use` 显式列出 | 直接捕获，可 nonlocal | effectively final | 直接捕获引用 | 按借用规则捕获 |
+| 高阶函数 | 可传入 callable | 函数是一等值 | 函数式接口 | 函数是一等值 | 函数指针 / 泛型 |
 
-心智锚点：Go 的多返回值与 Rust 的元组承担了「出错时同时返回值和错误」的职责；Java 需要包装成对象。
+心智锚点：Go 的多返回值与 Python / Rust 的元组承担了「出错时同时返回值和错误」的职责；Java 需要包装成对象。
 
-来源：[PHP 匿名函数](https://www.php.net/manual/en/functions.anonymous.php) · [Java lambda](https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html) · [Go 函数](https://go.dev/tour/moretypes/8) · [Rust 函数](https://doc.rust-lang.org/book/ch03-03-how-functions-work.html)
+来源：[PHP 匿名函数](https://www.php.net/manual/en/functions.anonymous.php) · [Python 函数](https://docs.python.org/3/tutorial/controlflow.html#defining-functions) · [Java lambda](https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html) · [Go 函数](https://go.dev/tour/moretypes/8) · [Rust 函数](https://doc.rust-lang.org/book/ch03-03-how-functions-work.html)
 
 ## 1. 函数定义 {#define}
 
@@ -34,6 +35,13 @@ function add(int $a, int $b): int
 }
 
 echo add(1, 2);
+```
+
+```python [Python]
+def add(a: int, b: int) -> int:
+    return a + b
+
+print(add(1, 2))
 ```
 
 ```java [Java]
@@ -80,6 +88,15 @@ function divide(int $a, int $b): array
 }
 
 [$result, $error] = divide(10, 2);
+```
+
+```python [Python]
+def divide(a, b):
+    if b == 0:
+        return None, 'division by zero'
+    return a / b, None
+
+result, error = divide(10, 2)
 ```
 
 ```java [Java]
@@ -130,6 +147,12 @@ $double = function (int $x) use ($factor): int {
 $triple = fn (int $x) => $x * 3;  // 箭头函数
 ```
 
+```python [Python]
+factor = 2
+double = lambda x: x * factor
+# 函数内捕获外层变量用 nonlocal 声明后可改
+```
+
 ```java [Java]
 int factor = 2;  // effectively final
 java.util.function.IntUnaryOperator doubleIt = x -> x * factor;
@@ -153,7 +176,7 @@ let result = double(4);
 
 ## 4. 函数作为参数 {#higher-order}
 
-四家都能把函数当参数传递，写法分别是 callable / 函数式接口 / 函数类型 / 泛型闭包参数。[Java lambda](https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html)
+五家都能把函数当参数传递，写法分别是 callable / 函数式接口 / 函数类型 / 泛型闭包参数。[Java lambda](https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html)
 
 ::: code-group
 
@@ -164,6 +187,13 @@ function apply(callable $fn, int $value): int
 }
 
 echo apply(fn (int $x) => $x + 1, 5);
+```
+
+```python [Python]
+def apply(fn, value):
+    return fn(value)
+
+print(apply(lambda x: x + 1, 5))
 ```
 
 ```java [Java]

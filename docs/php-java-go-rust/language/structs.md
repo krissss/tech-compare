@@ -2,24 +2,25 @@
 
 ## 0. 一句话结论
 
-四家都能定义「数据 + 行为」，差别在复用机制和构造方式。
+五家都能定义「数据 + 行为」，差别在复用机制和构造方式。
 
 - PHP / Java 用 class + 继承
+- Python 用 `class` + `@dataclass`，靠多继承与协议复用
 - Go 用 struct + 方法 + 接口隐式实现，没有继承
 - Rust 用 struct + impl + trait，没有继承
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 数据容器 | `class` | `class` | `struct` | `struct` |
-| 方法 | 类内方法 | 类内方法 | receiver 方法 | `impl` 块 |
-| 复用 | 继承 + trait | 继承 + interface | 嵌入组合 | trait + 泛型 |
-| 接口实现 | `implements` 显式 | `implements` 显式 | 隐式，方法集匹配即可 | `impl Trait for Type` 显式 |
-| 构造 | `__construct()` | 构造器 | 结构体字面量 | 关联函数 `new()` |
-| 字段可见性 | public/protected/private | public/protected/private | 首字母大小写决定 | 默认私有，`pub` 开放 |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 数据容器 | `class` | `class` / `@dataclass` | `class` | `struct` | `struct` |
+| 方法 | 类内方法 | 实例方法 `self` | 类内方法 | receiver 方法 | `impl` 块 |
+| 复用 | 继承 + trait | 多继承 + mixin + `Protocol` | 继承 + interface | 嵌入组合 | trait + 泛型 |
+| 接口实现 | `implements` 显式 | 无显式声明，方法集匹配 | `implements` 显式 | 隐式，方法集匹配即可 | `impl Trait for Type` 显式 |
+| 构造 | `__construct()` | `__init__()` / dataclass | 构造器 | 结构体字面量 | 关联函数 `new()` |
+| 字段可见性 | public/protected/private | 靠命名约定 `_` | public/protected/private | 首字母大小写决定 | 默认私有，`pub` 开放 |
 
-心智锚点：PHP / Java 靠继承复用，Go 靠组合与隐式接口，Rust 靠 trait 与组合，都避开继承。
+心智锚点：PHP / Java / Python 靠继承复用，Python 另有多继承 mixin 与 `Protocol`；Go 靠组合与隐式接口，Rust 靠 trait 与组合。
 
-来源：[PHP 类](https://www.php.net/manual/en/language.oop5.basic.php) · [Java 类](https://docs.oracle.com/javase/tutorial/java/javaOO/classes.html) · [Go struct](https://go.dev/tour/moretypes/2) · [Rust struct](https://doc.rust-lang.org/book/ch05-01-defining-structs.html)
+来源：[PHP 类](https://www.php.net/manual/en/language.oop5.basic.php) · [Python 类](https://docs.python.org/3/tutorial/classes.html) · [Java 类](https://docs.oracle.com/javase/tutorial/java/javaOO/classes.html) · [Go struct](https://go.dev/tour/moretypes/2) · [Rust struct](https://doc.rust-lang.org/book/ch05-01-defining-structs.html)
 
 ## 1. 定义与构造 {#define}
 
@@ -42,6 +43,20 @@ class User
 }
 
 $user = new User('Alice', 30);
+```
+
+```python [Python]
+from dataclasses import dataclass
+
+@dataclass
+class User:
+    name: str
+    age: int
+
+    def greet(self):
+        return f'Hi, {self.name}'
+
+user = User('Alice', 30)
 ```
 
 ```java [Java]
@@ -110,6 +125,15 @@ class Counter
 }
 ```
 
+```python [Python]
+class Counter:
+    def __init__(self):
+        self.value = 0
+
+    def inc(self):
+        self.value += 1  # self 显式传入
+```
+
 ```java [Java]
 class Counter {
     private int value = 0;
@@ -163,6 +187,18 @@ class User implements Greeter
         return 'Hi';
     }
 }
+```
+
+```python [Python]
+from typing import Protocol
+
+class Greeter(Protocol):
+    def greet(self) -> str: ...
+
+class User:
+    def greet(self) -> str:
+        return 'Hi'
+# User 结构性匹配 Greeter，无需显式继承
 ```
 
 ```java [Java]
@@ -225,6 +261,16 @@ class User
 {
     use Loggable;
 }
+```
+
+```python [Python]
+class Loggable:
+    def log(self, msg):
+        print(msg)
+
+class User(Loggable):
+    pass
+# 多继承或 mixin 提供水平复用
 ```
 
 ```java [Java]

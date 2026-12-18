@@ -2,26 +2,27 @@
 
 ## 0. 一句话结论
 
-四家都有「序列 + 键值映射」两类集合，差别在是否泛型、是否原生区分列表与字典、怎么遍历。
+五家都有「序列 + 键值映射」两类集合，差别在是否泛型、是否原生区分列表与字典、怎么遍历。
 
 - PHP 用一种 `array` 同时表示列表和字典
+- Python 用内置 `list` / `dict`，支持推导式做映射过滤
 - Java 用接口族 `List` / `Set` / `Map`，需指定元素类型
 - Go 用 `slice` 和 `map`，类型属于语言内置
 - Rust 用 `Vec<T>` 和 `HashMap<K, V>`，由标准库提供
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 列表 | `array` | `List<E>` | `[]T` slice | `Vec<T>` |
-| 字典 | `array` 字符串键 | `Map<K,V>` | `map[K]V` | `HashMap<K,V>` |
-| 元素类型 | 混合，无约束 | 泛型约束 | 声明时固定 | 泛型约束 |
-| 追加 | `$a[] = $x` | `list.add(x)` | `append(s, x)` | `vec.push(x)` |
-| 长度 | `count($a)` | `list.size()` | `len(s)` | `vec.len()` |
-| 越界 | 返回 null + 警告 | 抛异常 | 编译期常量越界报错，运行期 panic | panic |
-| 遍历 | `foreach` | for-each / stream | `range` | `for` + `IntoIterator` |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 列表 | `array` | `list` | `List<E>` | `[]T` slice | `Vec<T>` |
+| 字典 | `array` 字符串键 | `dict` | `Map<K,V>` | `map[K]V` | `HashMap<K,V>` |
+| 元素类型 | 混合，无约束 | 混合，可标注 `list[int]` | 泛型约束 | 声明时固定 | 泛型约束 |
+| 追加 | `$a[] = $x` | `list.append(x)` | `list.add(x)` | `append(s, x)` | `vec.push(x)` |
+| 长度 | `count($a)` | `len(items)` | `list.size()` | `len(s)` | `vec.len()` |
+| 越界 | 返回 null + 警告 | 越界抛 `IndexError` | 抛异常 | 编译期常量越界报错，运行期 panic | panic |
+| 遍历 | `foreach` | `for ... in` + `items()` | for-each / stream | `range` | `for` + `IntoIterator` |
 
-心智锚点：PHP 一个 `array` 打天下；Java 用接口抽象；Go 把集合做进语言；Rust 用泛型 + 所有权约束集合。
+心智锚点：PHP 一个 `array` 打天下；Python 用内置 `list` / `dict` 加推导式；Java 用接口抽象；Go 把集合做进语言；Rust 用泛型 + 所有权约束集合。
 
-来源：[PHP array](https://www.php.net/manual/en/language.types.array.php) · [Java Collections](https://docs.oracle.com/javase/tutorial/collections/intro/index.html) · [Go slice](https://go.dev/tour/moretypes/8) · [Rust Vec](https://doc.rust-lang.org/book/ch08-01-vectors.html)
+来源：[PHP array](https://www.php.net/manual/en/language.types.array.php) · [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html) · [Java Collections](https://docs.oracle.com/javase/tutorial/collections/intro/index.html) · [Go slice](https://go.dev/tour/moretypes/8) · [Rust Vec](https://doc.rust-lang.org/book/ch08-01-vectors.html)
 
 ## 1. 列表 {#list}
 
@@ -34,6 +35,13 @@ $items = [1, 2, 3];
 $items[] = 4;       // 追加
 echo count($items); // 4
 echo $items[0];     // 1
+```
+
+```python [Python]
+items = [1, 2, 3]
+items.append(4)
+print(len(items))
+print(items[0])
 ```
 
 ```java [Java]
@@ -71,6 +79,13 @@ $user = ['name' => 'Alice', 'age' => 30];
 $user['email'] = 'a@example.com';
 echo $user['name'];
 // 键不存在会警告并返回 null
+```
+
+```python [Python]
+user = {'name': 'Alice', 'age': 30}
+user['email'] = 'a@example.com'
+print(user['name'])
+# 取不存在的键抛 KeyError，可用 user.get('name')
 ```
 
 ```java [Java]
@@ -115,6 +130,14 @@ foreach ($user as $key => $value) {
 }
 ```
 
+```python [Python]
+for item in items:
+    print(item)
+
+for key, value in user.items():
+    print(f'{key}: {value}')
+```
+
 ```java [Java]
 for (Integer item : items) {
     System.out.println(item);
@@ -147,13 +170,18 @@ for (key, value) in &user {
 
 ## 4. 映射与过滤 {#map-filter}
 
-函数式变换在四家都有对应 API，但 Go 标准库没有通用 `map` / `filter`，通常手写循环。
+函数式变换在五家都有对应 API，但 Go 标准库没有通用 `map` / `filter`，通常手写循环。
 
 ::: code-group
 
 ```php [PHP]
 $doubled = array_map(fn (int $x) => $x * 2, $items);
 $evens = array_filter($items, fn (int $x) => $x % 2 === 0);
+```
+
+```python [Python]
+doubled = [x * 2 for x in items]
+evens = [x for x in items if x % 2 == 0]
 ```
 
 ```java [Java]

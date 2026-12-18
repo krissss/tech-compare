@@ -2,24 +2,25 @@
 
 ## 0. 一句话结论
 
-发一个 HTTP 请求四家都能做，差异在标准库覆盖多少、以及同步还是异步。
+发一个 HTTP 请求五家都能做，差异在标准库覆盖多少、以及同步还是异步。
 
 - PHP 没有统一的 HTTP 客户端接口，常用 cURL 扩展或 Guzzle
+- Python 标准库 `urllib.request` 够用，生态主流是 requests / httpx
 - Java 11 起 `java.net.http.HttpClient` 进入标准库，同步异步都支持
 - Go 的 `net/http` 从一开始就在标准库，同步调用为主
 - Rust 标准库没有 HTTP 客户端，`reqwest` 是事实标准，异步为主
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 标准库支持 | 无（cURL 扩展） | Java 11+ | 有 | 无 |
-| 典型选择 | cURL / Guzzle | `java.net.http` | `net/http` | `reqwest` |
-| 调用风格 | 同步 | 同步 + 异步 | 同步 | 异步 |
-| 超时设置 | `CURLOPT_TIMEOUT` | `HttpRequest.timeout` | `http.Client.Timeout` | `ClientBuilder.timeout` |
-| JSON 编解码 | `json_encode` 内置 | 第三方库 | `encoding/json` 标准库 | `serde_json` |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 标准库支持 | 无（cURL 扩展） | 有（`urllib.request`） | Java 11+ | 有 | 无 |
+| 典型选择 | cURL / Guzzle | requests / httpx / urllib | `java.net.http` | `net/http` | `reqwest` |
+| 调用风格 | 同步 | 同步为主，httpx 支持异步 | 同步 + 异步 | 同步 | 异步 |
+| 超时设置 | `CURLOPT_TIMEOUT` | `timeout` 参数 | `HttpRequest.timeout` | `http.Client.Timeout` | `ClientBuilder.timeout` |
+| JSON 编解码 | `json_encode` 内置 | `json` 标准库 | 第三方库 | `encoding/json` 标准库 | `serde_json` |
 
-心智锚点：Go 把 HTTP 与 JSON 都放进标准库；Java 后来补齐；PHP 靠扩展；Rust 靠生态 crate。
+心智锚点：Go 与 Python 把 HTTP 与 JSON 都放进标准库；Java 后来补齐；PHP 靠扩展；Rust 靠生态 crate。
 
-来源：[PHP cURL](https://www.php.net/manual/en/book.curl.php) · [Java HttpClient](https://docs.oracle.com/en/java/javase/11/docs/api/java.net.http/java/net/http/HttpClient.html) · [Go net/http](https://pkg.go.dev/net/http) · [reqwest](https://docs.rs/reqwest/latest/reqwest/)
+来源：[PHP cURL](https://www.php.net/manual/en/book.curl.php) · [Python urllib.request](https://docs.python.org/3/library/urllib.request.html) · [Java HttpClient](https://docs.oracle.com/en/java/javase/11/docs/api/java.net.http/java/net/http/HttpClient.html) · [Go net/http](https://pkg.go.dev/net/http) · [reqwest](https://docs.rs/reqwest/latest/reqwest/)
 
 ## 1. GET 请求 {#get}
 
@@ -39,6 +40,13 @@ if ($body === false) {
     throw new RuntimeException(curl_error($ch));
 }
 curl_close($ch);
+```
+
+```python [Python]
+from urllib.request import urlopen
+
+with urlopen('https://example.com/api/users/1', timeout=5) as resp:
+    body = resp.read().decode()
 ```
 
 ```java [Java]
@@ -99,6 +107,16 @@ curl_setopt_array($ch, [
 ]);
 ```
 
+```python [Python]
+import json
+from urllib.request import Request, urlopen
+
+payload = json.dumps({'name': 'Alice'}).encode()
+req = Request(url, data=payload, headers={'Content-Type': 'application/json'})
+with urlopen(req) as resp:
+    body = resp.read()
+```
+
 ```java [Java]
 String json = "{\"name\":\"Alice\"}";
 
@@ -147,6 +165,14 @@ if ($status >= 400) {
 // curl_exec 的 false 只表示传输失败，不代表 4xx / 5xx
 ```
 
+```python [Python]
+with urlopen(url, timeout=5) as resp:
+    status = resp.status
+if status >= 400:
+    raise RuntimeError(f'HTTP {status}')
+# 传输失败抛 URLError
+```
+
 ```java [Java]
 if (response.statusCode() >= 400) {
     throw new RuntimeException("HTTP " + response.statusCode());
@@ -177,6 +203,15 @@ Java 与 Rust 在 API 层直接给异步；Go 需要自己起 goroutine；PHP �
 ```php [PHP]
 // cURL 的单个请求是同步的
 // 并发需要 curl_multi_* 或并行进程
+```
+
+```python [Python]
+# requests 同步、httpx 可异步
+import httpx
+
+async with httpx.AsyncClient() as client:
+    resp = await client.get(url)
+    text = resp.text
 ```
 
 ```java [Java]

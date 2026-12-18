@@ -2,25 +2,26 @@
 
 ## 0. 一句话结论
 
-四家对泛型的支持程度不同：PHP 没有语言级泛型，另外三家都有，但实现机制不同。
+五家对泛型的支持程度不同：PHP 没有语言级泛型，Python 靠注解与类型检查工具模拟，Java / Go / Rust 都有语言级泛型，但实现机制不同。
 
 - Java 用类型擦除，运行时看不到泛型参数
 - Go 从 1.18 起支持泛型，用类型参数约束
 - Rust 用单态化，编译期生成具体类型代码
 - PHP 用混合类型 + 文档注解模拟，运行时不检查容器元素类型
+- Python 用 `TypeVar` / PEP 695 语法，运行期泛型信息部分保留
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 语言支持 | 无原生泛型 | 有，Java 5+ | 有，Go 1.18+ | 有，语言内置 |
-| 实现机制 | `mixed` + PHPDoc | 类型擦除 | 类型参数 + 字典 / 单态 | 单态化 |
-| 语法 | 函数参数用 `mixed` | `<T>` | `[T any]` | `<T>` |
-| 约束 | 无语言级约束 | `extends` / `super` | 接口约束 | trait bound |
-| 运行期可见 | 不适用 | 不可见 | 视实现而定 | 可见，已单态化 |
-| 典型用途 | 集合靠 `array` + 注解 | `List<String>` | `func Map[T, U]` | `Vec<T>` / `Result<T, E>` |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 语言支持 | 无原生泛型 | 有，3.5+ 注解，3.12+ 新语法 | 有，Java 5+ | 有，Go 1.18+ | 有，语言内置 |
+| 实现机制 | `mixed` + PHPDoc | 类型参数 + 擦除到对象 | 类型擦除 | 类型参数 + 字典 / 单态 | 单态化 |
+| 语法 | 函数参数用 `mixed` | `def f[T](x: T) -> T` | `<T>` | `[T any]` | `<T>` |
+| 约束 | 无语言级约束 | `T: Comparable` / bound | `extends` / `super` | 接口约束 | trait bound |
+| 运行期可见 | 不适用 | 部分保留在 `__annotations__` | 不可见 | 视实现而定 | 可见，已单态化 |
+| 典型用途 | 集合靠 `array` + 注解 | `list[str]` / `dict[str, int]` | `List<String>` | `func Map[T, U]` | `Vec<T>` / `Result<T, E>` |
 
-心智锚点：Rust / Go 把泛型写成函数和类型的参数，Java 用尖括号包裹类型，PHP 只能靠注解表达意图。
+心智锚点：Rust / Go / Python 把泛型写成函数和类型的参数，Java 用尖括号包裹类型，PHP 只能靠注解表达意图；Python 的泛型注解默认靠类型检查工具而非运行时。
 
-来源：[PHP 类型声明](https://www.php.net/manual/en/language.types.declarations.php) · [Java 泛型](https://docs.oracle.com/javase/tutorial/java/generics/index.html) · [Go 泛型](https://go.dev/doc/tutorial/generics) · [Rust 泛型](https://doc.rust-lang.org/book/ch10-01-syntax.html)
+来源：[PHP 类型声明](https://www.php.net/manual/en/language.types.declarations.php) · [Python typing](https://docs.python.org/3/library/typing.html) · [Java 泛型](https://docs.oracle.com/javase/tutorial/java/generics/index.html) · [Go 泛型](https://go.dev/doc/tutorial/generics) · [Rust 泛型](https://doc.rust-lang.org/book/ch10-01-syntax.html)
 
 ## 1. 泛型函数 {#function}
 
@@ -39,6 +40,19 @@ function identity(mixed $value): mixed
     return $value;
 }
 // 运行期不保证输入与输出同类型
+```
+
+```python [Python]
+from typing import TypeVar
+
+T = TypeVar('T')
+
+def identity(value: T) -> T:
+    return value
+
+# Python 3.12+
+def identity[T](value: T) -> T:
+    return value
 ```
 
 ```java [Java]
@@ -83,6 +97,18 @@ $numbers = [1, 2, 3];
 // 元素类型靠 PHPStan / Psalm 检查，PHP 本身不管
 ```
 
+```python [Python]
+from typing import Generic, TypeVar
+
+T = TypeVar('T')
+
+class Box(Generic[T]):
+    def __init__(self, value: T):
+        self.value = value
+
+b: Box[int] = Box(42)
+```
+
 ```java [Java]
 List<String> names = new ArrayList<>();
 names.add("Alice");
@@ -118,6 +144,15 @@ let b = Box { value: 42 };
 ```php [PHP]
 // 无语言级泛型约束
 // 用 interface + 运行时 instanceof 检查
+```
+
+```python [Python]
+from typing import TypeVar
+
+T = TypeVar('T', int, float)
+
+def total(values: list[T]) -> T:
+    return sum(values)
 ```
 
 ```java [Java]
@@ -163,6 +198,11 @@ fn largest<T: PartialOrd + Copy>(list: &[T]) -> T {
 ```php [PHP]
 // 无泛型信息，无法通过反射还原元素类型
 $list = [1, 'two', 3.0];  // 合法，混合类型
+```
+
+```python [Python]
+numbers: list[int] = [1, 'two', 3.0]  # 注解，运行期不阻止
+# 需 mypy / pyright 静态检查
 ```
 
 ```java [Java]

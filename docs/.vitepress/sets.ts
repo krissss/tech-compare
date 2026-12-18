@@ -16,9 +16,9 @@ export type CompareSet = {
 export const sets: CompareSet[] = [
   {
     name: 'php-java-go-rust',
-    text: '四种语言对照',
-    summary: 'PHP、Java、Go、Rust 在同一件事上的写法差异，按常用能力逐篇并排对照。',
-    participants: ['PHP', 'Java', 'Go', 'Rust'],
+    text: '语言对照',
+    summary: 'PHP、Python、Java、Go、Rust 在同一件事上的写法差异，按常用能力逐篇并排对照。',
+    participants: ['PHP', 'Python', 'Java', 'Go', 'Rust'],
     groups: [
       {
         text: '入门<span class="sidebar-en">Getting Started</span>',

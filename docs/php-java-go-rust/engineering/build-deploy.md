@@ -2,25 +2,26 @@
 
 ## 0. 一句话结论
 
-四家的部署单元不同：PHP 部署源码，Java 部署字节码包，Go / Rust 部署原生二进制。
+五家的部署单元不同：PHP 部署源码，Java 部署字节码包，Go / Rust 部署原生二进制。
 
 - PHP 无编译产物，源码 + Composer 依赖直接上线
+- Python 部署源码 + 依赖环境，可用 venv 或打包成 wheel / 容器
 - Java 打成 JAR / WAR，由 JVM 运行
 - Go 编译成单个静态二进制
 - Rust 编译成二进制，或打包/交叉编译
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 部署单元 | 源码目录 | JAR / WAR | 单个二进制 | 二进制文件 |
-| 目标环境 | PHP-FPM / Web 服务器 | JVM | 无运行时依赖 | 无运行时依赖 |
-| 构建命令 | `composer install` | `mvn package` / `gradle build` | `go build` | `cargo build --release` |
-| 产物形态 | PHP 文件 + vendor | `.jar` | 可执行文件 | 可执行文件 |
-| 交叉编译 | 不适用 | 不适用 | `GOOS` / `GOARCH` | 需目标平台工具链 |
-| 启动 | 由服务器加载 | `java -jar app.jar` | `./app` | `./app` |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 部署单元 | 源码目录 | 源码 + 依赖环境 | JAR / WAR | 单个二进制 | 二进制文件 |
+| 目标环境 | PHP-FPM / Web 服务器 | Python 解释器 + venv | JVM | 无运行时依赖 | 无运行时依赖 |
+| 构建命令 | `composer install` | 无编译，或 `pip wheel` | `mvn package` / `gradle build` | `go build` | `cargo build --release` |
+| 产物形态 | PHP 文件 + vendor | 源码 / `.whl` | `.jar` | 可执行文件 | 可执行文件 |
+| 交叉编译 | 不适用 | 不适用（字节码可跨平台） | 不适用 | `GOOS` / `GOARCH` | 需目标平台工具链 |
+| 启动 | 由服务器加载 | `python3 app.py` | `java -jar app.jar` | `./app` | `./app` |
 
-心智锚点：Go 与 Rust 的部署最简单，产物自带运行时语义；PHP 依赖服务器环境，Java 依赖 JVM。
+心智锚点：Go 与 Rust 的部署最简单，产物自带运行时语义；Python 与 PHP 部署源码、依赖解释器环境；Java 依赖 JVM。
 
-来源：[Composer](https://getcomposer.org/doc/00-intro.md) · [Maven](https://maven.apache.org/guides/getting-started/index.html) · [Go build](https://go.dev/doc/tutorial/compile-install) · [Cargo](https://doc.rust-lang.org/cargo/)
+来源：[Composer](https://getcomposer.org/doc/00-intro.md) · [Python venv](https://docs.python.org/3/library/venv.html) · [Maven](https://maven.apache.org/guides/getting-started/index.html) · [Go build](https://go.dev/doc/tutorial/compile-install) · [Cargo](https://doc.rust-lang.org/cargo/)
 
 ## 1. 构建产物 {#artifact}
 
@@ -34,6 +35,13 @@ composer install --no-dev --optimize-autoloader
 
 # 部署整个目录，含 vendor/
 # 无编译产物
+```
+
+```python [Python]
+# 准备环境
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 ```java [Java]
@@ -78,6 +86,12 @@ composer install --no-dev
 # 需保证 PHP 版本与扩展一致
 ```
 
+```python [Python]
+# 无编译产物，或打包分发
+pip wheel . -w dist/
+pip install dist/app-0.1.0-py3-none-any.whl
+```
+
 ```java [Java]
 <!-- Spring Boot 插件打 fat jar -->
 <plugin>
@@ -117,6 +131,12 @@ PHP 需要 FPM 或 Web 服务器配合。Java 需要 JVM。Go / Rust 二进制�
 systemctl restart php8.3-fpm
 ```
 
+```python [Python]
+python3 app.py
+# 或模块方式
+python3 -m app
+```
+
 ```java [Java]
 # 需安装对应版本 JDK / JRE
 java -jar app.jar
@@ -144,7 +164,7 @@ java -jar app.jar
 
 ## 4. 发布流程 {#release}
 
-四家都可接入 CI，但构建与缓存策略不同。[Cargo](https://doc.rust-lang.org/cargo/)
+五家都可接入 CI，但构建与缓存策略不同。[Cargo](https://doc.rust-lang.org/cargo/)
 
 ::: code-group
 
@@ -154,6 +174,11 @@ composer install --no-dev
 vendor/bin/phpunit
 
 # 产出源码包发布
+```
+
+```python [Python]
+# 字节码缓存自动产生，可跨平台分发源码
+# __pycache__/*.pyc 按当前 Python 版本生成
 ```
 
 ```java [Java]

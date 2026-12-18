@@ -2,24 +2,24 @@
 
 ## 0. 一句话结论
 
-四家都能声明变量和常量，差别在三处：
+五家都能声明变量和常量，差别在三处：
 
 - 变量要不要声明类型
 - 变量默认能不能重新赋值
 - 常量是编译期绑定还是不可重新赋值
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 变量声明 | `$name = value`，无类型 | `Type name = value` | `var name Type` / `name := value` | `let name = value` |
-| 默认可变 | 是 | 是 | 是 | 否，需 `mut` |
-| 重新赋值 | 自由 | 自由 | 自由 | `let mut` 才可 |
-| 常量 | `const` / `define()` | `final` | `const` | `const`，必须标注类型 |
-| 常量求值 | `const` 仅标量表达式 | 运行期绑定一次 | 编译期常量 | 编译期常量表达式 |
-| 遮蔽 | 无 | 无 | 同名需同作用域规则 | `let` 可重复遮蔽 |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 变量声明 | `$name = value`，无类型 | `name = value`，无类型声明 | `Type name = value` | `var name Type` / `name := value` | `let name = value` |
+| 默认可变 | 是 | 是 | 是 | 是 | 否，需 `mut` |
+| 重新赋值 | 自由 | 自由 | 自由 | 自由 | `let mut` 才可 |
+| 常量 | `const` / `define()` | 无关键字，靠约定大写 | `final` | `const` | `const`，必须标注类型 |
+| 常量求值 | `const` 仅标量表达式 | 无编译期常量 | 运行期绑定一次 | 编译期常量 | 编译期常量表达式 |
+| 遮蔽 | 无 | 同名赋值即覆盖 | 无 | 同名需同作用域规则 | `let` 可重复遮蔽 |
 
-心智锚点：Rust 把「不可变」设为默认，`mut` 是显式例外；其余三家默认可变，锁定靠 `final` / `const` 这类修饰符。
+心智锚点：Rust 把「不可变」设为默认，`mut` 是显式例外；PHP / Java / Go 默认可变，锁定靠 `final` / `const` 这类修饰符；Python 没有常量关键字，全靠约定。
 
-来源：[PHP 常量](https://www.php.net/manual/en/language.constants.php) · [Java 基本类型](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/datatypes.html) · [Go 变量](https://go.dev/tour/basics/8) · [Rust 可变性](https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html)
+来源：[PHP 常量](https://www.php.net/manual/en/language.constants.php) · [Python 变量](https://docs.python.org/3/tutorial/introduction.html) · [Java 基本类型](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/datatypes.html) · [Go 变量](https://go.dev/tour/basics/8) · [Rust 可变性](https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html)
 
 ## 1. 变量声明 {#declare}
 
@@ -36,6 +36,13 @@ $count = 1;
 
 // PHP 8.3 起支持类型化类常量，但局部变量仍无类型声明
 echo $name;
+```
+
+```python [Python]
+name = 'Alice'
+count = 1
+
+print(name, count)
 ```
 
 ```java [Java]
@@ -67,7 +74,7 @@ println!("{name} {count}");
 ## 2. 可变性 {#mutability}
 
 Rust 的不可变是编译期约束：对未加 `mut` 的变量二次赋值会直接编译失败。[Rust 可变性](https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html)
-其余三家的变量默认都能重新赋值，要锁住得靠修饰符。
+其余四家的变量默认都能重新赋值，要锁住得靠修饰符或约定。
 
 ::: code-group
 
@@ -76,6 +83,13 @@ $count = 1;
 $count = 2;  // 允许
 
 // final 只用于类成员，局部变量没有锁定语法
+```
+
+```python [Python]
+count = 1
+count = 2  # 允许
+
+# Python 没有 final / const 局部变量锁定语法
 ```
 
 ```java [Java]
@@ -116,6 +130,11 @@ const MAX_USERS = 100;
 // const 只能是标量，不能是函数调用结果
 ```
 
+```python [Python]
+MAX_USERS = 100  # 只是约定，仍可重新赋值
+# MAX_USERS = 200  # 语法允许
+```
+
 ```java [Java]
 static final int MAX_USERS = 100;
 
@@ -139,13 +158,18 @@ const MAX_USERS: u32 = 100;  // 必须标注类型
 ## 4. 遮蔽 {#shadowing}
 
 Rust 允许用 `let` 重复声明同名变量，后一个遮蔽前一个，还能换类型。[Rust 遮蔽](https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#shadowing)
-其余三家在同一作用域重复声明同名变量会报错或覆盖，没有「换类型复用名字」的语义。
+其余四家在同一作用域重复声明同名变量会报错或覆盖，没有「换类型复用名字」的语义。
 
 ::: code-group
 
 ```php [PHP]
 $spaces = '   ';
 $spaces = strlen($spaces);  // 覆盖，原值丢失
+```
+
+```python [Python]
+spaces = '   '
+spaces = len(spaces)  # 覆盖，类型从 str 变 int
 ```
 
 ```java [Java]

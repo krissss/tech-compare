@@ -2,24 +2,25 @@
 
 ## 0. 一句话结论
 
-枚举和模式匹配常一起出现：前者限定取值，后者按值的形状分支。四家的支持程度差异很大。
+枚举和模式匹配常一起出现：前者限定取值，后者按值的形状分支。五家的支持程度差异很大。
 
 - PHP 8.1 才有原生枚举，case 不能携带数据，匹配靠 `match`
+- Python 3.11 起有 `Enum`，`match` 从 3.10 起支持
 - Java 枚举从 5 起就有，case 可带字段；switch 表达式在 Java 14 引入，模式匹配在 Java 21 定型
 - Go 没有枚举类型，用有类型的常量加 `iota` 模拟，匹配靠 `switch`
 - Rust 的枚举是代数数据类型，变体可直接携带数据，`match` 强制穷尽
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 语言支持 | PHP 8.1+ | Java 5+ | 无，靠 `iota` 常量 | 语言内置 |
-| case 携带数据 | 不支持 | 支持，构造器字段 | 不支持 | 支持，变体字段 |
-| 匹配语法 | `match` 表达式 | `switch` 表达式 / 模式 | `switch` / type switch | `match` 表达式 |
-| 解构 | 无 | record 模式（预览） | type switch 取动态类型 | 直接解构变体 |
-| 穷尽检查 | 漏匹配抛 `UnhandledMatchError` | 枚举 switch 可检查 | 无，靠 `default` | 编译期强制 |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 语言支持 | PHP 8.1+ | 有，Python 3.11+ | Java 5+ | 无，靠 `iota` 常量 | 语言内置 |
+| case 携带数据 | 不支持 | 可带字段 | 支持，构造器字段 | 不支持 | 支持，变体字段 |
+| 匹配语法 | `match` 表达式 | `match` 语句（3.10+） | `switch` 表达式 / 模式 | `switch` / type switch | `match` 表达式 |
+| 解构 | 无 | 类模式 / 位置模式 | record 模式（预览） | type switch 取动态类型 | 直接解构变体 |
+| 穷尽检查 | 漏匹配抛 `UnhandledMatchError` | 无编译期穷尽检查 | 枚举 switch 可检查 | 无，靠 `default` | 编译期强制 |
 
-心智锚点：Rust 的枚举是「类型 + 数据」，另外三家基本是「一组命名常量」；PHP 的 `match` 只做严格值比较，不做解构。
+心智锚点：Rust 的枚举是「类型 + 数据」，PHP / Java / Python 基本是「一组命名常量」；Python 的 `match` 支持解构但无编译期穷尽检查。
 
-来源：[PHP 枚举](https://www.php.net/manual/en/language.enumerations.php) · [PHP match](https://www.php.net/manual/en/control-structures.match.php) · [Java enum](https://docs.oracle.com/javase/tutorial/java/javaOO/enum.html) · [Java switch 模式匹配](https://openjdk.org/jeps/441) · [Go iota](https://go.dev/doc/effective_go#constants) · [Rust 枚举](https://doc.rust-lang.org/book/ch06-00-enums.html) · [Rust 模式](https://doc.rust-lang.org/book/ch18-00-patterns.html)
+来源：[PHP 枚举](https://www.php.net/manual/en/language.enumerations.php) · [PHP match](https://www.php.net/manual/en/control-structures.match.php) · [Python Enum](https://docs.python.org/3/library/enum.html) · [Java enum](https://docs.oracle.com/javase/tutorial/java/javaOO/enum.html) · [Java switch 模式匹配](https://openjdk.org/jeps/441) · [Go iota](https://go.dev/doc/effective_go#constants) · [Rust 枚举](https://doc.rust-lang.org/book/ch06-00-enums.html) · [Rust 模式](https://doc.rust-lang.org/book/ch18-00-patterns.html)
 
 ## 1. 定义枚举 {#define}
 
@@ -35,6 +36,16 @@ enum Status: string
 }
 
 echo Status::Paid->value;  // paid
+```
+
+```python [Python]
+from enum import Enum
+
+class Status(str, Enum):
+    PENDING = 'pending'
+    PAID = 'paid'
+
+print(Status.PAID.value)
 ```
 
 ```java [Java]
@@ -103,6 +114,16 @@ enum Status: string
 $history = [[Status::Pending, 'created'], [Status::Paid, 'confirmed']];
 ```
 
+```python [Python]
+class Result(Enum):
+    OK = (200, 'ok')
+    NOT_FOUND = (404, 'missing')
+
+    def __init__(self, code, message):
+        self.code = code
+        self.message = message
+```
+
 ```java [Java]
 enum Result {
     OK(200, "ok"),
@@ -156,6 +177,14 @@ $label = match ($status) {
 };
 ```
 
+```python [Python]
+match status:
+    case Status.PENDING:
+        label = '待支付'
+    case Status.PAID:
+        label = '已支付'
+```
+
 ```java [Java]
 String label = switch (status) {
     case PENDING -> "待支付";
@@ -196,6 +225,17 @@ Rust 的 `match` 直接拆出变体内字段；Go 的 type switch 取出接口�
 if ($value instanceof Order) {
     $id = $value->id;
 }
+```
+
+```python [Python]
+point = (1, 2)
+match point:
+    case (0, y):
+        print(f'x=0 y={y}')
+    case (x, 0):
+        print(f'y=0 x={x}')
+    case (x, y):
+        print(f'{x},{y}')
 ```
 
 ```java [Java]
@@ -245,6 +285,15 @@ Rust 把漏分支做成编译错误。Java 覆盖全部枚举 case 后可省略 
 $label = match ($status) {
     Status::Pending => '待支付',
 };
+```
+
+```python [Python]
+# Python 无穷尽检查，须用 case _ 兜底
+match status:
+    case Status.PENDING:
+        label = '待支付'
+    case _:
+        label = '未知'
 ```
 
 ```java [Java]

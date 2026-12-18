@@ -2,25 +2,26 @@
 
 ## 0. 一句话结论
 
-四家都有内置或主流的测试框架，差别在断言怎么写、测试怎么组织、命令怎么跑。
+五家都有内置或主流的测试框架，差别在断言怎么写、测试怎么组织、命令怎么跑。
 
 - PHP 用 PHPUnit / Pest，第三方工具
+- Python 标准库自带 `unittest`，生态主流是 pytest
 - Java 用 JUnit，第三方但事实标准
 - Go 标准库自带 `testing`，无需额外框架
 - Rust 内置 `#[test]` 与 `cargo test`
 
-| 维度 | PHP | Java | Go | Rust |
-| --- | --- | --- | --- | --- |
-| 框架 | PHPUnit / Pest | JUnit 5 | 标准库 `testing` | 标准库 `#[test]` |
-| 断言 | `$this->assertEquals` | `assertEquals` | 手写 `if` + `t.Error` | `assert_eq!` |
-| 测试发现 | 约定文件名 `*Test.php` | 注解 / 命名约定 | `_test.go` 文件 | `#[test]` 标记 |
-| 运行命令 | `vendor/bin/phpunit` | `mvn test` / `gradle test` | `go test ./...` | `cargo test` |
-| 表格驱动 | dataProvider | `@ParameterizedTest` | 表驱动循环 | 循环 + 宏 |
-| Mock | PHPUnit mock | Mockito 等 | 手写接口替换 | trait / crate |
+| 维度 | PHP | Python | Java | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| 框架 | PHPUnit / Pest | pytest / unittest | JUnit 5 | 标准库 `testing` | 标准库 `#[test]` |
+| 断言 | `$this->assertEquals` | `assert` / pytest 断言 | `assertEquals` | 手写 `if` + `t.Error` | `assert_eq!` |
+| 测试发现 | 约定文件名 `*Test.php` | `test_*.py` 文件与函数 | 注解 / 命名约定 | `_test.go` 文件 | `#[test]` 标记 |
+| 运行命令 | `vendor/bin/phpunit` | `pytest` / `python -m unittest` | `mvn test` / `gradle test` | `go test ./...` | `cargo test` |
+| 表格驱动 | dataProvider | `@pytest.mark.parametrize` | `@ParameterizedTest` | 表驱动循环 | 循环 + 宏 |
+| Mock | PHPUnit mock | `unittest.mock` | Mockito 等 | 手写接口替换 | trait / crate |
 
-心智锚点：Go 与 Rust 把测试做进语言和标准工具链；PHP 与 Java 靠生态里的主流框架。
+心智锚点：Go / Rust / Python 把测试做进标准库；PHP 与 Java 靠生态里的主流框架，Python 生态里 pytest 更常用。
 
-来源：[PHPUnit](https://phpunit.de/documentation.html) · [JUnit 5](https://junit.org/junit5/docs/current/user-guide/) · [Go 测试](https://go.dev/doc/tutorial/add-a-test) · [Rust 测试](https://doc.rust-lang.org/book/ch11-00-testing.html)
+来源：[PHPUnit](https://phpunit.de/documentation.html) · [Python unittest](https://docs.python.org/3/library/unittest.html) · [JUnit 5](https://junit.org/junit5/docs/current/user-guide/) · [Go 测试](https://go.dev/doc/tutorial/add-a-test) · [Rust 测试](https://doc.rust-lang.org/book/ch11-00-testing.html)
 
 ## 1. 最小测试 {#basic}
 
@@ -38,6 +39,11 @@ class MathTest extends TestCase
         $this->assertEquals(3, 1 + 2);
     }
 }
+```
+
+```python [Python]
+def test_add():
+    assert 1 + 2 == 3
 ```
 
 ```java [Java]
@@ -78,7 +84,7 @@ mod tests {
 
 ## 2. 运行方式 {#run}
 
-四家的测试命令不同，都能筛选用例。
+五家的测试命令不同，都能筛选用例。
 
 ::: code-group
 
@@ -86,6 +92,15 @@ mod tests {
 vendor/bin/phpunit
 # 跑单个测试
 vendor/bin/phpunit --filter testAdd
+```
+
+```python [Python]
+pytest
+# 跑单个测试
+pytest test_math.py::test_add
+
+# 标准库
+python -m unittest discover
 ```
 
 ```java [Java]
@@ -133,6 +148,14 @@ public static function addProvider(): array
 }
 ```
 
+```python [Python]
+import pytest
+
+@pytest.mark.parametrize('a,b,want', [(1,2,3), (0,0,0)])
+def test_add(a, b, want):
+    assert a + b == want
+```
+
 ```java [Java]
 @ParameterizedTest
 @CsvSource({"1,2,3", "0,0,0", "-1,1,0"})
@@ -177,6 +200,13 @@ PHP / Java 断言抛异常。Go 断言 error 非空。Rust 断言 `Result` 为 `
 ```php [PHP]
 $this->expectException(InvalidArgumentException::class);
 throw new InvalidArgumentException('bad');
+```
+
+```python [Python]
+import pytest
+
+with pytest.raises(ValueError):
+    divide(1, 0)
 ```
 
 ```java [Java]
